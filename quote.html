@@ -110,6 +110,22 @@
         <select id="videoCategory" class="mt-1 mb-6 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue"></select>
       </div>
       <div id="videoPackages" class="grid sm:grid-cols-3 gap-4"></div>
+
+      <div class="mt-6 pt-6 border-t border-brand-gray/30">
+        <h3 class="text-sm font-black text-white uppercase tracking-wide mb-3">Multiple Videos</h3>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-bold text-slate-400 uppercase tracking-wide">Number of Videos</label>
+            <input id="videoCount" type="number" min="1" step="1" value="1" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+            <p class="text-slate-500 text-xs mt-1">The first video is covered by the package.</p>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-400 uppercase tracking-wide">Each Additional Video (% of package price)</label>
+            <input id="extraVideoPct" type="number" min="0" max="100" step="1" value="50" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+            <p id="extraVideoHint" class="text-slate-500 text-xs mt-1">Select a video package to see the per-video rate.</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Add-ons -->
@@ -148,6 +164,46 @@
       </div>
     </section>
 
+    <!-- Agreement Details -->
+    <section class="glass rounded-3xl p-6 md:p-8">
+      <h2 class="text-xl font-black text-white mb-2 flex items-center gap-2"><i data-lucide="file-signature" class="w-5 h-5 text-brand-blue"></i> Agreement Details</h2>
+      <p class="text-slate-500 text-xs mb-6">Used only for the signable agreement. Client info, packages, add-ons and totals above carry over automatically.</p>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="text-xs font-bold text-slate-400 uppercase tracking-wide">Start Time</label>
+          <input id="startTime" type="time" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-400 uppercase tracking-wide">End Time</label>
+          <input id="endTime" type="time" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-400 uppercase tracking-wide">Retainer Due at Signing (% of total)</label>
+          <input id="retainerPct" type="number" min="0" max="100" step="1" value="50" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-400 uppercase tracking-wide">Balance Due By (optional)</label>
+          <input id="balanceDue" type="date" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <p class="text-slate-500 text-xs mt-1">Left blank, the agreement says "on or before the shoot date".</p>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-400 uppercase tracking-wide">Delivery Turnaround (days)</label>
+          <input id="turnaroundDays" type="number" min="1" step="1" value="14" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-400 uppercase tracking-wide">Usage License</label>
+          <select id="usageLicense" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+            <option value="personal">Personal use</option>
+            <option value="commercial">Commercial / marketing use</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-4">
+        <label class="text-xs font-bold text-slate-400 uppercase tracking-wide">Special Requests / Shot List (optional)</label>
+        <textarea id="specialRequests" rows="2" placeholder="Key people, must-have shots, timeline notes..." class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue resize-none"></textarea>
+      </div>
+    </section>
+
   </div>
 
   <!-- RIGHT / SUMMARY SIDEBAR -->
@@ -167,11 +223,23 @@
         <span class="text-lg font-black text-white">Total</span>
         <span id="sumTotal" class="text-3xl font-black text-brand-blue">$0.00</span>
       </div>
-      <button onclick="previewPDF()" class="mt-6 w-full bg-transparent border-2 border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-white font-black py-4 rounded-full transition-all duration-300 flex items-center justify-center gap-2">
+      <div class="mt-3 space-y-1 text-sm">
+        <div class="flex justify-between text-slate-400"><span>Retainer at signing</span><span id="sumRetainer">$0.00</span></div>
+        <div class="flex justify-between text-slate-400"><span>Remaining balance</span><span id="sumBalance">$0.00</span></div>
+      </div>
+      <p class="mt-6 mb-2 text-xs font-black text-slate-500 uppercase tracking-widest">Quote</p>
+      <button onclick="previewPDF()" class="w-full bg-transparent border-2 border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-white font-black py-3 rounded-full transition-all duration-300 flex items-center justify-center gap-2">
         <i data-lucide="eye" class="w-5 h-5"></i> Preview Quote
       </button>
-      <button onclick="downloadPDF()" class="mt-3 w-full bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-black py-4 rounded-full transition-all duration-300 flex items-center justify-center gap-2">
-        <i data-lucide="file-down" class="w-5 h-5"></i> Download PDF Quote
+      <button onclick="downloadPDF()" class="mt-3 w-full bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-black py-3 rounded-full transition-all duration-300 flex items-center justify-center gap-2">
+        <i data-lucide="file-down" class="w-5 h-5"></i> Make Quote (PDF)
+      </button>
+      <p class="mt-6 mb-2 text-xs font-black text-slate-500 uppercase tracking-widest">Signable Agreement</p>
+      <button onclick="previewAgreement()" class="w-full bg-transparent border-2 border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-white font-black py-3 rounded-full transition-all duration-300 flex items-center justify-center gap-2">
+        <i data-lucide="eye" class="w-5 h-5"></i> Preview Agreement
+      </button>
+      <button onclick="downloadAgreement()" class="mt-3 w-full bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-black py-3 rounded-full transition-all duration-300 flex items-center justify-center gap-2">
+        <i data-lucide="file-signature" class="w-5 h-5"></i> Make Signable Agreement (PDF)
       </button>
       <button onclick="resetAll()" class="sm:hidden mt-3 w-full text-slate-400 hover:text-white text-sm font-bold border border-brand-gray/40 rounded-full py-3">Reset All</button>
     </div>
@@ -183,9 +251,9 @@
 <div id="previewModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
   <div class="glass rounded-3xl w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden" style="background: rgba(24,24,24,0.97);">
     <div class="flex items-center justify-between px-6 py-4 border-b border-brand-gray/30">
-      <h3 class="text-lg font-black text-white flex items-center gap-2"><i data-lucide="eye" class="w-5 h-5 text-brand-blue"></i> Quote Preview</h3>
+      <h3 class="text-lg font-black text-white flex items-center gap-2"><i data-lucide="eye" class="w-5 h-5 text-brand-blue"></i> <span id="previewTitle">Quote Preview</span></h3>
       <div class="flex items-center gap-3">
-        <button onclick="downloadPDF()" class="bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-bold text-sm px-5 py-2 rounded-full transition-all duration-300 flex items-center gap-2">
+        <button onclick="downloadCurrentPreview()" class="bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-bold text-sm px-5 py-2 rounded-full transition-all duration-300 flex items-center gap-2">
           <i data-lucide="file-down" class="w-4 h-4"></i> Download
         </button>
         <button onclick="closePreview()" class="text-slate-400 hover:text-white p-2" aria-label="Close preview">
@@ -199,6 +267,28 @@
 
 <script>
 lucide.createIcons();
+
+// ---------- BUSINESS + AGREEMENT SETTINGS (edit here) ----------
+const BUSINESS = {
+  name: 'Braxton Media Co',
+  owner: 'Braxton Warrington',
+  email: 'brax.warr@gmail.com',
+  phone: '(308) 216-2441',
+  web: 'braxtonmediaco.com',
+  payment: 'Venmo (@braxtonmediaco), cash or check'
+};
+const TRAVEL_RATE = 0.5; // $ per round-trip mile over 30
+const TERMS = {
+  lateDays: 7,            // days past due before a late fee applies
+  lateFee: 25,            // $ late fee
+  rescheduleNoticeDays: 7,
+  freeCancelDays: 14,     // cancel this many days out or more = lose retainer only
+  lateCancelPct: 50,      // % of total owed for later cancellations / no-shows
+  galleryDays: 60,        // days the gallery link stays available
+  revisionRounds: 1,      // rounds of minor edits per video
+  revisionWindowDays: 5,
+  revisionRate: 50        // $ per hour after included revisions
+};
 
 // ---------- PRICING DATA ----------
 const PHOTO_CATEGORIES = {
@@ -220,7 +310,7 @@ const TIER_DETAILS = {
   premium: { label: "Premium", desc: "Full coverage, fastest turnaround" }
 };
 const ADDONS = [
-  { id: "drone", label: "Drone Footage", price: 150 },
+  { id: "drone", label: "Drone Footage", price: 50 },
   { id: "secondShooter", label: "Second Shooter", price: 200 },
   { id: "rush", label: "Rush Delivery (48hr)", price: 150 },
   { id: "extraHour", label: "Extra Hour of Coverage", price: 100, qty: true },
@@ -351,11 +441,19 @@ function renderCustomItems() {
 }
 
 // ---------- TRAVEL / DISCOUNT / TAX LISTENERS ----------
-['travelMiles','discountFlat','taxPercent'].forEach(id => {
+['travelMiles','discountFlat','taxPercent','videoCount','extraVideoPct','retainerPct'].forEach(id => {
   document.getElementById(id).addEventListener('input', recalc);
 });
 
 // ---------- CALCULATE + RENDER SUMMARY ----------
+function getVideoExtras() {
+  const count = Math.max(1, parseInt(document.getElementById('videoCount').value) || 1);
+  const pct = Math.min(Math.max(parseFloat(document.getElementById('extraVideoPct').value) || 0, 0), 100);
+  const base = (state.videoCategory && state.videoTier) ? VIDEO_CATEGORIES[state.videoCategory][state.videoTier] : 0;
+  const each = Math.round(base * pct) / 100;
+  return { count, extra: count - 1, pct, base, each };
+}
+
 function getLineItems() {
   const lines = [];
   if (state.photoCategory && state.photoTier) {
@@ -363,6 +461,10 @@ function getLineItems() {
   }
   if (state.videoCategory && state.videoTier) {
     lines.push({ label: `Videography — ${state.videoCategory} (${TIER_DETAILS[state.videoTier].label})`, price: VIDEO_CATEGORIES[state.videoCategory][state.videoTier] });
+    const v = getVideoExtras();
+    if (v.extra > 0) {
+      lines.push({ label: `Additional videos x${v.extra} (${v.pct}% of package, $${v.each.toLocaleString(undefined,{minimumFractionDigits:2})} each)`, price: Math.round(v.each * v.extra * 100) / 100 });
+    }
   }
   ADDONS.forEach(a => {
     const qty = state.addons[a.id] || 0;
@@ -376,7 +478,7 @@ function recalc() {
   const lines = getLineItems();
   const subtotal = lines.reduce((sum, l) => sum + l.price, 0);
   const miles = parseFloat(document.getElementById('travelMiles').value) || 0;
-  const travel = miles * 0.5;
+  const travel = miles * TRAVEL_RATE;
   const discount = parseFloat(document.getElementById('discountFlat').value) || 0;
   const taxPct = parseFloat(document.getElementById('taxPercent').value) || 0;
   const taxable = Math.max(subtotal + travel - discount, 0);
@@ -395,7 +497,18 @@ function recalc() {
   document.getElementById('sumTax').textContent = `$${tax.toLocaleString(undefined,{minimumFractionDigits:2})}`;
   document.getElementById('sumTotal').textContent = `$${total.toLocaleString(undefined,{minimumFractionDigits:2})}`;
 
-  window._quoteCalc = { lines, subtotal, travel, discount, tax, total, miles, taxPct };
+  const retainerPct = Math.min(Math.max(parseFloat(document.getElementById('retainerPct').value) || 0, 0), 100);
+  const retainer = Math.round(total * retainerPct) / 100;
+  const balance = Math.round((total - retainer) * 100) / 100;
+  document.getElementById('sumRetainer').textContent = `$${retainer.toLocaleString(undefined,{minimumFractionDigits:2})}`;
+  document.getElementById('sumBalance').textContent = `$${balance.toLocaleString(undefined,{minimumFractionDigits:2})}`;
+
+  const vx = getVideoExtras();
+  document.getElementById('extraVideoHint').textContent = (state.videoCategory && state.videoTier)
+    ? `Each additional video: $${vx.each.toLocaleString(undefined,{minimumFractionDigits:2})}`
+    : 'Select a video package to see the per-video rate.';
+
+  window._quoteCalc = { lines, subtotal, travel, discount, tax, total, miles, taxPct, retainer, balance, retainerPct };
 }
 recalc();
 
@@ -434,7 +547,7 @@ async function buildPDF() {
   // Header — logo (falls back to text wordmark if the logo file can't be loaded, e.g. opened from a different folder)
   let logoLoaded = false;
   try {
-    const logoDataUrl = await loadImageAsDataURL('logos/Bottom Third Logo.svg');
+    const logoDataUrl = await loadImageAsDataURL('logos/dark/Bottom Third Logo.svg');
     const logoProps = doc.getImageProperties(logoDataUrl);
     const logoHeight = 34;
     const logoWidth = (logoProps.width / logoProps.height) * logoHeight;
@@ -539,7 +652,7 @@ async function buildPDF() {
     y += bold ? 24 : 18;
   }
   totalsRow('Subtotal', calc.subtotal, false);
-  if (calc.miles > 0) totalsRow(`Travel (${calc.miles} mi @ $0.50)`, calc.travel, false);
+  if (calc.miles > 0) totalsRow(`Travel (${calc.miles} mi @ $${TRAVEL_RATE.toFixed(2)})`, calc.travel, false);
   if (calc.discount > 0) totalsRow('Discount', -calc.discount, false);
   if (calc.taxPct > 0) totalsRow(`Tax (${calc.taxPct}%)`, calc.tax, false);
   y += 4;
@@ -572,18 +685,304 @@ async function buildPDF() {
     doc.setFontSize(9);
     doc.setTextColor(150, 150, 150);
     doc.text('This quote is valid for 30 days from the date above. A signed agreement and deposit are required to reserve your date.', margin, 740);
-    doc.text('Braxton Media Co  •  braxtonmediaco@gmail.com  •  instagram.com/braxtonmediaco', margin, 754);
+    doc.text(`Braxton Media Co  •  ${BUSINESS.email}  •  instagram.com/braxtonmediaco`, margin, 754);
   }
 
   return doc;
 }
 
-let _cachedPreviewUrl = null;
+// ---------- SIGNABLE AGREEMENT ----------
+const money = n => `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2})}`;
+const fmtDate = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}) : '';
+const fmtTime = t => {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+};
 
-async function previewPDF() {
-  const doc = await buildPDF();
+function buildTerms(ctx) {
+  const T = TERMS;
+  const terms = [
+    { title: 'Parties and Services', body:
+      `${BUSINESS.name}, owned by ${BUSINESS.owner} ("Photographer"), is an independent contractor and will provide the services listed in this Agreement to ${ctx.clientLabel} ("Client"). Anything not listed, such as extra edited cuts, extra coverage time, raw files or prints, is quoted separately.` },
+    { title: 'Booking and Payment', body:
+      `The date is held only after Client signs this Agreement and pays the retainer, which is non-refundable and credited to the total. The balance is due as shown in the Payment Schedule. Payments more than ${T.lateDays} days late carry a $${T.lateFee} fee, and delivery may be held until paid in full. Round-trip miles beyond 30 are billed at $${TRAVEL_RATE.toFixed(2)} per mile.` },
+    { title: 'Cancellation and Rescheduling', body:
+      `Client may reschedule once at no charge with ${T.rescheduleNoticeDays} days of notice, and the retainer carries over to the new date. Cancelling ${T.freeCancelDays} or more days before the shoot forfeits the retainer only. Cancelling later, or not showing up, owes ${T.lateCancelPct}% of the total. If Photographer must cancel, he will offer a new date or refund all payments, including the retainer.` },
+    { title: 'Weather and Events Beyond Control', body:
+      'Outdoor shoots may be shortened or moved for unsafe weather. Drone flights follow FAA and venue rules and may be skipped for wind, weather or airspace limits, in which case any drone fee is refunded. Neither party is liable for delays caused by events outside its control.' },
+    { title: 'Delivery and Revisions', body:
+      `Finished files are delivered by online gallery link within ${ctx.turnaround} days of the shoot and stay available for ${T.galleryDays} days, so Client should download and back them up.` +
+      (ctx.hasVideo ? ` Each video includes ${T.revisionRounds} round${T.revisionRounds === 1 ? '' : 's'} of minor edits requested within ${T.revisionWindowDays} days of delivery. Further changes are billed at $${T.revisionRate} per hour.` : '') },
+    { title: 'Ownership and License', body:
+      `Photographer owns the copyright in all photos and video. After payment in full, Client receives a license to print, share and post the delivered files for ${ctx.licenseText}. Client may not resell the files or license them to others. ${ctx.rawText}` },
+    { title: 'Portfolio Use', portfolio: true, body:
+      'Photographer may show selected work in his portfolio, website and social media. Client marks one choice below.' },
+    { title: 'Client Materials and Music', body:
+      'Client is responsible for licensing any music, logos or footage Client supplies and will cover claims arising from them. Photographer will tell Client which music, if any, he has licensed and for what uses.' },
+    { title: 'Client Responsibilities', body:
+      'Client will provide accurate details, access to the location, and any permits or permission it needs. Photographer is not responsible for missed moments caused by late schedule changes, limited access or uncooperative guests. If minors are photographed, Client confirms a parent or guardian agrees.' },
+    { title: 'Illness, Equipment and Liability', body:
+      'If Photographer cannot perform because of illness, emergency or equipment failure, he will arrange a replacement of similar skill or a new date, and if neither works all payments are refunded. Photographer\'s total liability is limited to the amount Client has paid. Each party covers claims caused by its own acts, and Client covers claims caused by materials it supplies or use beyond the license above.' },
+    { title: 'General', body:
+      'This Agreement is the entire agreement and can be changed only in writing signed by both parties. If any part is unenforceable, the rest still applies. Nebraska law governs, disputes go to the courts of Buffalo County, Nebraska, and electronic signatures count as originals.' }
+  ];
+  return terms;
+}
+
+function agreementReady() {
+  const calc = window._quoteCalc;
+  if (!document.getElementById('clientName').value.trim()) {
+    alert('Add the client name first so it can go on the agreement.');
+    return false;
+  }
+  if (!calc || !calc.lines.length) {
+    alert('Select at least one package or line item first so the agreement shows what the client is paying for.');
+    return false;
+  }
+  return true;
+}
+
+async function buildAgreementPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+  const calc = window._quoteCalc;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 50;
+  const contentW = pageWidth - margin * 2;
+  const bottom = pageHeight - 70;
+  const right = pageWidth - margin;
+
+  const blue = [42, 46, 229], dark = [40, 40, 40], mid = [110, 110, 110], bodyC = [70, 70, 70], rule = [215, 217, 235];
+  let y = 60;
+  const ensure = need => { if (y + need > bottom) { doc.addPage(); y = 60; } };
+  const val = id => document.getElementById(id).value.trim();
+
+  const clientName = val('clientName');
+  const company = val('clientCompany');
+  const clientEmail = val('clientEmail');
+  const clientPhone = val('clientPhone');
+  const eventDate = val('eventDate');
+  const eventLocation = val('eventLocation');
+  const startTime = val('startTime');
+  const endTime = val('endTime');
+  const turnaround = Math.max(1, parseInt(val('turnaroundDays')) || 14);
+  const specialRequests = val('specialRequests');
+  const balanceDue = val('balanceDue');
+  const commercial = val('usageLicense') === 'commercial';
+  const rawIncluded = (state.addons.rawFiles || 0) > 0;
+  const hasVideo = !!(state.videoCategory && state.videoTier);
+  const hasPhoto = !!(state.photoCategory && state.photoTier);
+  const vx = getVideoExtras();
+
+  const initials = (clientName.match(/[A-Za-z]+/g) || ['X']).map(w => w[0].toUpperCase()).join('').slice(0, 3);
+  const now = new Date();
+  const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+  const agreementNo = `BMC-${ymd}-${initials}`;
+  const today = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  // ----- Header -----
+  let logoLoaded = false;
+  try {
+    const logoDataUrl = await loadImageAsDataURL('logos/dark/Bottom Third Logo.ai');
+    const props = doc.getImageProperties(logoDataUrl);
+    const logoHeight = 34;
+    doc.addImage(logoDataUrl, 'PNG', margin, y - 24, (props.width / props.height) * logoHeight, logoHeight);
+    logoLoaded = true;
+  } catch (e) { logoLoaded = false; }
+  if (!logoLoaded) {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.setTextColor(...dark);
+    doc.text('BRAXTON MEDIA CO', margin, y);
+  }
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...mid);
+  doc.text('Photography & Videography | Kearney, NE', margin, y + 16);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(...blue);
+  doc.text('SERVICE AGREEMENT', right, y, { align: 'right' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...mid);
+  doc.text(`Agreement No. ${agreementNo}`, right, y + 16, { align: 'right' });
+  doc.text(`Date: ${today}`, right, y + 30, { align: 'right' });
+  y += 44;
+  doc.setDrawColor(...blue); doc.setLineWidth(1.5); doc.line(margin, y, right, y);
+  y += 24;
+
+  // ----- Helpers -----
+  const section = title => {
+    ensure(50);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...blue);
+    doc.text(title, margin, y);
+    y += 6;
+    doc.setDrawColor(...rule); doc.setLineWidth(0.75); doc.line(margin, y, right, y);
+    y += 16;
+  };
+  const drawLines = (lines, x, yy, lh) => lines.forEach((ln, i) => doc.text(ln, x, yy + i * lh));
+  const kvRow = (l1, v1, l2, v2) => {
+    const full = l2 === undefined;
+    const colW = contentW / 2, lw = 84, lh = 12;
+    const lines1 = doc.splitTextToSize(v1 || '-', (full ? contentW : colW - 12) - lw);
+    const lines2 = full ? [] : doc.splitTextToSize(v2 || '-', colW - 12 - lw);
+    const n = Math.max(lines1.length, lines2.length, 1);
+    ensure(n * lh + 6);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(...dark); doc.text(l1, margin, y);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(...bodyC); drawLines(lines1, margin + lw, y, lh);
+    if (!full) {
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(...dark); doc.text(l2, margin + colW, y);
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(...bodyC); drawLines(lines2, margin + colW + lw, y, lh);
+    }
+    y += n * lh + 5;
+  };
+  const para = (text, opts = {}) => {
+    const size = opts.size || 9, lh = size * 1.4;
+    doc.setFont('helvetica', opts.bold ? 'bold' : 'normal'); doc.setFontSize(size);
+    doc.setTextColor(...(opts.color || bodyC));
+    doc.splitTextToSize(text, contentW).forEach(ln => { ensure(lh); doc.text(ln, margin, y); y += lh; });
+    y += (opts.gap === undefined ? 4 : opts.gap);
+  };
+
+  // ----- Parties -----
+  section('PARTIES');
+  kvRow('Photographer', `${BUSINESS.name} (${BUSINESS.owner})`, 'Client', company ? `${clientName}, ${company}` : clientName);
+  kvRow('Email', BUSINESS.email, 'Email', clientEmail);
+  kvRow('Phone', BUSINESS.phone, 'Phone', clientPhone);
+  y += 6;
+
+  // ----- Shoot details -----
+  section('SHOOT DETAILS');
+  const timeText = startTime && endTime ? `${fmtTime(startTime)} to ${fmtTime(endTime)}` : (startTime ? `Starts ${fmtTime(startTime)}` : '');
+  kvRow('Shoot date', fmtDate(eventDate), 'Time', timeText);
+  kvRow('Location', eventLocation);
+  const services = [];
+  if (hasPhoto) services.push(`Photography: ${state.photoCategory} (${TIER_DETAILS[state.photoTier].label})`);
+  if (hasVideo) services.push(`Videography: ${state.videoCategory} (${TIER_DETAILS[state.videoTier].label}), ${vx.count} video${vx.count === 1 ? '' : 's'}`);
+  kvRow('Services', services.join('; ') || 'See items below');
+  kvRow('Delivery', `Online gallery link within ${turnaround} days of the shoot`, 'Usage license', commercial ? 'Commercial / marketing' : 'Personal use');
+  if (specialRequests) kvRow('Special requests', specialRequests);
+  y += 6;
+
+  // ----- What Client is paying for -----
+  section('WHAT CLIENT IS PAYING FOR');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...dark);
+  doc.text('DESCRIPTION', margin, y); doc.text('AMOUNT', right, y, { align: 'right' });
+  y += 14;
+  doc.setFontSize(10);
+  calc.lines.forEach(l => {
+    const wrapped = doc.splitTextToSize(l.label, contentW - 110);
+    ensure(wrapped.length * 13 + 6);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(60, 60, 60);
+    drawLines(wrapped, margin, y, 13);
+    doc.text(money(l.price), right, y, { align: 'right' });
+    y += wrapped.length * 13 + 4;
+  });
+  y += 2;
+  doc.setDrawColor(...rule); doc.setLineWidth(0.75); doc.line(margin, y, right, y);
+  y += 16;
+  const totalsRow = (label, value, bold) => {
+    ensure(24);
+    doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    doc.setFontSize(bold ? 12 : 10);
+    doc.setTextColor(...(bold ? blue : mid));
+    doc.text(label, right - 160, y);
+    doc.text(money(value), right, y, { align: 'right' });
+    y += bold ? 22 : 15;
+  };
+  totalsRow('Subtotal', calc.subtotal, false);
+  if (calc.miles > 0) totalsRow(`Travel (${calc.miles} mi @ $${TRAVEL_RATE.toFixed(2)})`, calc.travel, false);
+  if (calc.discount > 0) totalsRow('Discount', -calc.discount, false);
+  if (calc.taxPct > 0) totalsRow(`Tax (${calc.taxPct}%)`, calc.tax, false);
+  y += 2;
+  doc.setDrawColor(...blue); doc.setLineWidth(1); doc.line(right - 160, y - 12, right, y - 12);
+  totalsRow('TOTAL', calc.total, true);
+  y += 4;
+
+  // ----- Payment schedule -----
+  section('PAYMENT SCHEDULE');
+  kvRow('Retainer', `${money(calc.retainer)} (${calc.retainerPct}% of total), due when this Agreement is signed`);
+  kvRow('Balance', `${money(calc.balance)}, due ${balanceDue ? 'by ' + fmtDate(balanceDue) : 'on or before the shoot date'}`);
+  kvRow('Pay by', BUSINESS.payment);
+  y += 6;
+
+  // ----- Terms -----
+  section('TERMS AND CONDITIONS');
+  const terms = buildTerms({
+    clientLabel: company ? `${clientName} (${company})` : clientName,
+    turnaround, hasVideo,
+    licenseText: commercial ? 'personal and commercial or marketing use' : 'personal use',
+    rawText: rawIncluded ? 'Raw files and footage are included in this Agreement.' : 'Raw files and footage are delivered only if purchased as an add-on.'
+  });
+  terms.forEach((t, i) => {
+    if (i === terms.length - 1) {
+      // keep the last clause on the same page as the signatures so the signature page is never alone
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+      const lastLines = doc.splitTextToSize(t.body, contentW).length;
+      ensure(13 + lastLines * 12.6 + 5 + 150);
+    } else {
+      ensure(46);
+    }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...dark);
+    doc.text(`${i + 1}. ${t.title}`, margin, y);
+    y += 13;
+    para(t.body, { gap: t.portfolio ? 2 : 5 });
+    if (t.portfolio) {
+      ensure(24);
+      doc.setDrawColor(...dark); doc.setLineWidth(0.75);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...bodyC);
+      doc.rect(margin, y - 7, 8, 8); doc.text('Granted', margin + 14, y);
+      doc.rect(margin + 80, y - 7, 8, 8); doc.text('Declined', margin + 94, y);
+      doc.text('Client initials:', margin + 180, y);
+      doc.line(margin + 250, y + 1, margin + 310, y + 1);
+      y += 18;
+    }
+  });
+
+  // ----- Signatures -----
+  ensure(150);
+  y += 10;
+  section('SIGNATURES');
+  para('By signing below, Client and Photographer agree to the services, fees and terms in this Agreement.', { gap: 20 });
+  const colW = (contentW - 30) / 2;
+  const sigBlock = (x, who, printed, role) => {
+    doc.setDrawColor(...dark); doc.setLineWidth(0.75);
+    doc.line(x, y, x + colW, y);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...mid);
+    doc.text(`${who} signature`, x, y + 12);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...dark);
+    doc.text(printed, x, y + 34);
+    doc.setFontSize(8.5); doc.setTextColor(...mid);
+    doc.text(role, x, y + 46);
+    doc.line(x, y + 68, x + colW * 0.55, y + 68);
+    doc.text('Date', x, y + 80);
+  };
+  sigBlock(margin, 'Client', clientName, company || 'Client');
+  sigBlock(margin + colW + 30, 'Photographer', BUSINESS.owner, `Owner, ${BUSINESS.name}`);
+  y += 90;
+
+  // ----- Footer on every page -----
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(150, 150, 150);
+    doc.text(`${BUSINESS.name}  |  ${BUSINESS.email}  |  ${BUSINESS.phone}  |  ${BUSINESS.web}`, margin, pageHeight - 40);
+    doc.text(`${agreementNo}  |  Page ${i} of ${pageCount}`, right, pageHeight - 40, { align: 'right' });
+  }
+  return doc;
+}
+
+// ---------- PREVIEW / DOWNLOAD ----------
+let _cachedPreviewUrl = null;
+let _previewKind = 'quote';
+
+async function buildByKind(kind) {
+  return kind === 'agreement' ? await buildAgreementPDF() : await buildPDF();
+}
+
+async function openPreview(kind) {
+  if (kind === 'agreement' && !agreementReady()) return;
+  _previewKind = kind;
+  const doc = await buildByKind(kind);
   if (_cachedPreviewUrl) URL.revokeObjectURL(_cachedPreviewUrl);
   _cachedPreviewUrl = doc.output('bloburl');
+  document.getElementById('previewTitle').textContent = kind === 'agreement' ? 'Agreement Preview' : 'Quote Preview';
   document.getElementById('previewFrame').src = _cachedPreviewUrl;
   document.getElementById('previewModal').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
@@ -594,12 +993,19 @@ function closePreview() {
   document.body.style.overflow = '';
 }
 
-async function downloadPDF() {
-  const doc = await buildPDF();
+async function downloadDoc(kind) {
+  if (kind === 'agreement' && !agreementReady()) return;
+  const doc = await buildByKind(kind);
   const clientName = document.getElementById('clientName').value || 'Client';
   const fileClient = clientName.replace(/[^a-z0-9]/gi, '_');
-  doc.save(`BraxtonMediaCo_Quote_${fileClient}.pdf`);
+  doc.save(`BraxtonMediaCo_${kind === 'agreement' ? 'Agreement' : 'Quote'}_${fileClient}.pdf`);
 }
+
+function previewPDF() { return openPreview('quote'); }
+function downloadPDF() { return downloadDoc('quote'); }
+function previewAgreement() { return openPreview('agreement'); }
+function downloadAgreement() { return downloadDoc('agreement'); }
+function downloadCurrentPreview() { return downloadDoc(_previewKind); }
 
 document.getElementById('previewModal').addEventListener('click', e => {
   if (e.target.id === 'previewModal') closePreview();
@@ -611,10 +1017,15 @@ document.addEventListener('keydown', e => {
 // ---------- RESET ----------
 function resetAll() {
   if (!confirm('Reset the entire quote?')) return;
-  document.querySelectorAll('input[type=text], input[type=email], input[type=tel], input[type=date], textarea').forEach(el => el.value = '');
+  document.querySelectorAll('input[type=text], input[type=email], input[type=tel], input[type=date], input[type=time], textarea').forEach(el => el.value = '');
   document.getElementById('travelMiles').value = 0;
   document.getElementById('discountFlat').value = 0;
   document.getElementById('taxPercent').value = 0;
+  document.getElementById('videoCount').value = 1;
+  document.getElementById('extraVideoPct').value = 50;
+  document.getElementById('retainerPct').value = 50;
+  document.getElementById('turnaroundDays').value = 14;
+  document.getElementById('usageLicense').value = 'personal';
   document.querySelectorAll('.type-btn').forEach(b => { b.classList.remove('selected'); b.style.borderColor=''; b.style.background=''; b.style.color=''; });
   document.getElementById('photoSection').classList.add('hidden');
   document.getElementById('videoSection').classList.add('hidden');
