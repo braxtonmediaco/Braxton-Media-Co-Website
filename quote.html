@@ -7,7 +7,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
 <script>
   tailwind.config = {
     theme: { extend: { fontFamily: { sans: ['Montserrat', 'sans-serif'] },
@@ -167,7 +167,7 @@
     <!-- Agreement Details -->
     <section class="glass rounded-3xl p-6 md:p-8">
       <h2 class="text-xl font-black text-white mb-2 flex items-center gap-2"><i data-lucide="file-signature" class="w-5 h-5 text-brand-blue"></i> Agreement Details</h2>
-      <p class="text-slate-500 text-xs mb-6">Used only for the signable agreement. Client info, packages, add-ons and totals above carry over automatically.</p>
+      <p class="text-slate-500 text-xs mb-6">Retainer % also displays on the Quote deposit callout. Other fields below apply to the signable agreement.</p>
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
           <label class="text-xs font-bold text-slate-400 uppercase tracking-wide">Start Time</label>
@@ -275,6 +275,7 @@ const BUSINESS = {
   email: 'brax.warr@gmail.com',
   phone: '(308) 216-2441',
   web: 'braxtonmediaco.com',
+  instagram: 'instagram.com/braxtonmediaco',
   payment: 'Venmo (@braxtonmediaco), cash or check'
 };
 const TRAVEL_RATE = 0.5; // $ per round-trip mile over 30
@@ -512,16 +513,31 @@ function recalc() {
 }
 recalc();
 
-// ---------- LOGO HELPER (rasterizes the SVG logo so jsPDF can embed it) ----------
+// ---------- SHARED PDF HELPERS ----------
+const money = n => `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2})}`;
+const fmtDate = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}) : '';
+const fmtTime = t => {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+};
+
+function makeDocRef(prefix, clientName) {
+  const initials = ((clientName || '').match(/[A-Za-z]+/g) || ['X']).map(w => w[0].toUpperCase()).join('').slice(0, 3);
+  const now = new Date();
+  const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+  return `${prefix}-${ymd}-${initials}`;
+}
+
 function loadImageAsDataURL(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      const scale = 4; // render at higher res for crisp print output
-      canvas.width = img.naturalWidth * scale;
-      canvas.height = img.naturalHeight * scale;
+      const scale = 4;
+      canvas.width = (img.naturalWidth || 400) * scale;
+      canvas.height = (img.naturalHeight || 100) * scale;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       resolve(canvas.toDataURL('image/png'));
@@ -531,178 +547,321 @@ function loadImageAsDataURL(src) {
   });
 }
 
-// ---------- PDF GENERATION ----------
+async function loadLogoDataUrl() {
+  for (const path of ['logos/dark/Bottom Third Logo.svg', 'logos/Bottom Third Logo.svg']) {
+    try { return await loadImageAsDataURL(path); } catch (e) {}
+  }
+  return null;
+}
+
+// Unified, collision-free PDF header for both Quote and Agreement
+async function drawDocHeader(doc, { docTitle, docNumber, metaLines }) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const margin = 50;
+  const right = pageWidth - margin;
+  const brandBlue = [42, 46, 229];
+  const darkGray = [30, 30, 34];
+  const midGray = [110, 112, 120];
+
+  // Top accent bar
+  doc.setFillColor(...brandBlue);
+  doc.rect(0, 0, pageWidth, 6, 'F');
+
+  const topY = 38;
+  let leftBottomY = topY;
+
+  const logoDataUrl = await loadLogoDataUrl();
+  if (logoDataUrl) {
+    const props = doc.getImageProperties(logoDataUrl);
+    const maxLogoW = 210;
+    let logoH = 38;
+    let logoW = (props.width / props.height) * logoH;
+    if (logoW > maxLogoW) {
+      logoW = maxLogoW;
+      logoH = (props.height / props.width) * logoW;
+    }
+    doc.addImage(logoDataUrl, 'PNG', margin, topY, logoW, logoH);
+    leftBottomY = topY + logoH + 14;
+  } else {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(20);
+    doc.setTextColor(...darkGray);
+    doc.text('BRAXTON MEDIA CO', margin, topY + 18);
+    leftBottomY = topY + 32;
+  }
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...midGray);
+  doc.text('Photography & Videography  |  Kearney, NE', margin, leftBottomY);
+
+  // Right-hand document title & metadata
+  let rightY = topY + 14;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.setTextColor(...brandBlue);
+  doc.text(docTitle, right, rightY, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...midGray);
+  rightY += 15;
+  doc.text(docNumber, right, rightY, { align: 'right' });
+  metaLines.forEach(line => {
+    rightY += 13;
+    doc.text(line, right, rightY, { align: 'right' });
+  });
+
+  const dividerY = Math.max(leftBottomY, rightY) + 16;
+  doc.setDrawColor(...brandBlue);
+  doc.setLineWidth(1.5);
+  doc.line(margin, dividerY, right, dividerY);
+
+  return dividerY + 24;
+}
+
+// ---------- QUOTE PDF GENERATION ----------
+function quoteReady() {
+  const calc = window._quoteCalc;
+  if (!calc || !calc.lines.length) {
+    alert('Select at least one package or line item first so the quote has items to display.');
+    return false;
+  }
+  return true;
+}
+
 async function buildPDF() {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'pt', format: 'letter' });
   const calc = window._quoteCalc;
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 50;
-  let y = 60;
+  const right = pageWidth - margin;
+  const contentW = pageWidth - margin * 2;
+  const bottomLimit = pageHeight - 75;
 
   const brandBlue = [42, 46, 229];
-  const darkGray = [40, 40, 40];
-  const midGray = [110, 110, 110];
+  const darkGray = [35, 35, 40];
+  const bodyGray = [65, 68, 75];
+  const midGray = [115, 118, 126];
+  const softFill = [245, 246, 252];
+  const ruleColor = [220, 222, 235];
 
-  // Header — logo (falls back to text wordmark if the logo file can't be loaded, e.g. opened from a different folder)
-  let logoLoaded = false;
-  try {
-    const logoDataUrl = await loadImageAsDataURL('logos/dark/Bottom Third Logo.svg');
-    const logoProps = doc.getImageProperties(logoDataUrl);
-    const logoHeight = 34;
-    const logoWidth = (logoProps.width / logoProps.height) * logoHeight;
-    doc.addImage(logoDataUrl, 'PNG', margin, y - 24, logoWidth, logoHeight);
-    logoLoaded = true;
-  } catch (e) {
-    logoLoaded = false;
-  }
-  if (!logoLoaded) {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(22);
-    doc.setTextColor(...darkGray);
-    doc.text('BRAXTON MEDIA CO', margin, y);
-  }
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...midGray);
-  doc.text('Photography & Videography | Kearney, NE', margin, y + 16);
+  const val = id => document.getElementById(id).value.trim();
+  const clientName = val('clientName');
+  const clientCompany = val('clientCompany');
+  const clientEmail = val('clientEmail');
+  const clientPhone = val('clientPhone');
+  const eventDate = val('eventDate');
+  const eventLocation = val('eventLocation');
+  const quoteNotes = val('quoteNotes');
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.setTextColor(...brandBlue);
-  doc.text('PROJECT QUOTE', pageWidth - margin, y, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(...midGray);
-  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-  doc.text(`Date: ${today}`, pageWidth - margin, y + 16, { align: 'right' });
+  const now = new Date();
+  const validUntil = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const todayStr = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const validStr = validUntil.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const quoteNo = makeDocRef('QTE', clientName);
 
-  y += 40;
-  doc.setDrawColor(...brandBlue);
-  doc.setLineWidth(1.5);
-  doc.line(margin, y, pageWidth - margin, y);
-  y += 30;
-
-  // Client info block
-  const clientName = document.getElementById('clientName').value || '—';
-  const clientCompany = document.getElementById('clientCompany').value;
-  const clientEmail = document.getElementById('clientEmail').value;
-  const clientPhone = document.getElementById('clientPhone').value;
-  const eventDate = document.getElementById('eventDate').value;
-  const eventLocation = document.getElementById('eventLocation').value;
-  const quoteNotes = document.getElementById('quoteNotes').value;
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...darkGray);
-  doc.text('PREPARED FOR', margin, y);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(11);
-  y += 16;
-  doc.text(clientName, margin, y);
-  if (clientCompany) { y += 14; doc.text(clientCompany, margin, y); }
-  if (clientEmail) { y += 14; doc.text(clientEmail, margin, y); }
-  if (clientPhone) { y += 14; doc.text(clientPhone, margin, y); }
-
-  let yRight = y - (clientCompany ? 14 : 0) - (clientEmail ? 14 : 0) - (clientPhone ? 14 : 0);
-  doc.setFont('helvetica', 'bold');
-  doc.text('PROJECT DETAILS', pageWidth - margin, yRight - 16, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  if (eventDate) { doc.text(`Date: ${new Date(eventDate + 'T00:00:00').toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}`, pageWidth - margin, yRight, { align: 'right' }); yRight += 14; }
-  if (eventLocation) { doc.text(`Location: ${eventLocation}`, pageWidth - margin, yRight, { align: 'right' }); }
-
-  y += 35;
-  doc.setDrawColor(220, 220, 220);
-  doc.setLineWidth(0.5);
-  doc.line(margin, y, pageWidth - margin, y);
-  y += 25;
-
-  // Table header
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...darkGray);
-  doc.text('DESCRIPTION', margin, y);
-  doc.text('AMOUNT', pageWidth - margin, y, { align: 'right' });
-  y += 8;
-  doc.setDrawColor(...darkGray);
-  doc.line(margin, y, pageWidth - margin, y);
-  y += 20;
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(11);
-  calc.lines.forEach(l => {
-    if (y > 680) { doc.addPage(); y = 60; }
-    doc.setTextColor(60, 60, 60);
-    doc.text(l.label, margin, y);
-    doc.text(`$${l.price.toLocaleString(undefined,{minimumFractionDigits:2})}`, pageWidth - margin, y, { align: 'right' });
-    y += 20;
+  let y = await drawDocHeader(doc, {
+    docTitle: 'PROJECT QUOTE',
+    docNumber: `Quote No. ${quoteNo}`,
+    metaLines: [`Issued: ${todayStr}`, `Valid Through: ${validStr}`]
   });
 
-  y += 5;
-  doc.setDrawColor(220, 220, 220);
-  doc.line(margin, y, pageWidth - margin, y);
-  y += 22;
+  const ensure = need => {
+    if (y + need > bottomLimit) {
+      doc.addPage();
+      y = 55;
+    }
+  };
 
-  function totalsRow(label, value, bold) {
-    doc.setFont('helvetica', bold ? 'bold' : 'normal');
-    doc.setFontSize(bold ? 13 : 11);
-    doc.setTextColor(...(bold ? brandBlue : midGray));
-    doc.text(label, pageWidth - margin - 150, y);
-    doc.text(`$${value.toLocaleString(undefined,{minimumFractionDigits:2})}`, pageWidth - margin, y, { align: 'right' });
-    y += bold ? 24 : 18;
-  }
-  totalsRow('Subtotal', calc.subtotal, false);
-  if (calc.miles > 0) totalsRow(`Travel (${calc.miles} mi @ $${TRAVEL_RATE.toFixed(2)})`, calc.travel, false);
-  if (calc.discount > 0) totalsRow('Discount', -calc.discount, false);
-  if (calc.taxPct > 0) totalsRow(`Tax (${calc.taxPct}%)`, calc.tax, false);
-  y += 4;
-  doc.setDrawColor(...brandBlue);
-  doc.setLineWidth(1);
-  doc.line(pageWidth - margin - 150, y - 14, pageWidth - margin, y - 14);
-  totalsRow('TOTAL', calc.total, true);
+  // Two-column Client & Project Info block
+  const colGap = 24;
+  const colW = (contentW - colGap) / 2;
+  const rightColX = margin + colW + colGap;
 
-  // Notes
-  if (quoteNotes) {
-    y += 20;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
-    doc.setTextColor(...darkGray);
-    doc.text('NOTES', margin, y);
-    y += 16;
+  const clientLines = [clientName || 'Valued Client'];
+  if (clientCompany) clientLines.push(clientCompany);
+  if (clientEmail) clientLines.push(clientEmail);
+  if (clientPhone) clientLines.push(clientPhone);
+
+  const projectLines = [];
+  if (eventDate) projectLines.push(`Shoot Date: ${fmtDate(eventDate)}`);
+  if (eventLocation) projectLines.push(`Location: ${eventLocation}`);
+  const selectedTypes = [];
+  if (state.photoCategory && state.photoTier) selectedTypes.push('Photography');
+  if (state.videoCategory && state.videoTier) selectedTypes.push('Videography');
+  if (selectedTypes.length) projectLines.push(`Scope: ${selectedTypes.join(' & ')}`);
+  if (!projectLines.length) projectLines.push('Date & Location: To Be Confirmed');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...brandBlue);
+  doc.text('PREPARED FOR', margin, y);
+  doc.text('PROJECT DETAILS', rightColX, y);
+  y += 15;
+
+  let leftY = y;
+  clientLines.forEach((line, idx) => {
+    doc.setFont('helvetica', idx === 0 ? 'bold' : 'normal');
+    doc.setFontSize(idx === 0 ? 11 : 10);
+    doc.setTextColor(...(idx === 0 ? darkGray : bodyGray));
+    const wrapped = doc.splitTextToSize(line, colW);
+    wrapped.forEach(w => { doc.text(w, margin, leftY); leftY += 14; });
+  });
+
+  let rightY = y;
+  projectLines.forEach(line => {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
-    doc.setTextColor(80, 80, 80);
-    const split = doc.splitTextToSize(quoteNotes, pageWidth - margin * 2);
-    doc.text(split, margin, y);
-    y += split.length * 13;
+    doc.setTextColor(...bodyGray);
+    const wrapped = doc.splitTextToSize(line, colW);
+    wrapped.forEach(w => { doc.text(w, rightColX, rightY); rightY += 14; });
+  });
+
+  y = Math.max(leftY, rightY) + 18;
+
+  // Line items table header
+  ensure(45);
+  doc.setFillColor(...softFill);
+  doc.roundedRect(margin, y - 13, contentW, 24, 4, 4, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...darkGray);
+  doc.text('SERVICE / DESCRIPTION', margin + 10, y + 2);
+  doc.text('AMOUNT', right - 10, y + 2, { align: 'right' });
+  y += 26;
+
+  // Line items rows
+  const descMaxW = contentW - 115;
+  calc.lines.forEach((l, idx) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    const wrapped = doc.splitTextToSize(l.label, descMaxW);
+    const rowH = wrapped.length * 14 + 10;
+    ensure(rowH);
+
+    if (idx % 2 === 1) {
+      doc.setFillColor(250, 250, 253);
+      doc.rect(margin, y - 11, contentW, rowH, 'F');
+    }
+
+    doc.setTextColor(...darkGray);
+    wrapped.forEach((ln, i) => doc.text(ln, margin + 10, y + i * 14));
+    doc.setFont('helvetica', 'bold');
+    doc.text(money(l.price), right - 10, y, { align: 'right' });
+
+    y += rowH;
+  });
+
+  y += 4;
+  doc.setDrawColor(...ruleColor);
+  doc.setLineWidth(1);
+  doc.line(margin, y, right, y);
+  y += 20;
+
+  // Totals & Retainer block
+  const summaryRows = [['Subtotal', calc.subtotal]];
+  if (calc.miles > 0) summaryRows.push([`Travel (${calc.miles} mi @ $${TRAVEL_RATE.toFixed(2)})`, calc.travel]);
+  if (calc.discount > 0) summaryRows.push(['Discount', -calc.discount]);
+  if (calc.taxPct > 0) summaryRows.push([`Tax (${calc.taxPct}%)`, calc.tax]);
+
+  const totalsBlockH = summaryRows.length * 18 + (calc.retainerPct > 0 ? 64 : 40);
+  ensure(totalsBlockH);
+
+  const labelX = right - 190;
+  summaryRows.forEach(([label, valNum]) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(...midGray);
+    doc.text(label, labelX, y);
+    doc.setTextColor(...darkGray);
+    doc.text(money(valNum), right - 10, y, { align: 'right' });
+    y += 18;
+  });
+
+  y += 4;
+  doc.setFillColor(...softFill);
+  doc.roundedRect(labelX - 12, y - 14, right - labelX + 12, 28, 5, 5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(...brandBlue);
+  doc.text('ESTIMATED TOTAL', labelX, y + 4);
+  doc.text(money(calc.total), right - 10, y + 4, { align: 'right' });
+  y += 26;
+
+  if (calc.retainerPct > 0 && calc.total > 0) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...midGray);
+    doc.text(`Retainer to reserve date's (${calc.retainerPct}%):`, labelX, y);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...darkGray);
+    doc.text(money(calc.retainer), right - 10, y, { align: 'right' });
+    y += 18;
   }
 
-  // Footer
+  // Notes section
+  if (quoteNotes) {
+    y += 12;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    const splitNotes = doc.splitTextToSize(quoteNotes, contentW - 20);
+    const boxH = splitNotes.length * 13 + 30;
+    ensure(boxH);
+
+    doc.setFillColor(249, 250, 252);
+    doc.setDrawColor(...ruleColor);
+    doc.setLineWidth(0.75);
+    doc.roundedRect(margin, y, contentW, boxH, 6, 6, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...brandBlue);
+    doc.text('PROJECT NOTES', margin + 12, y + 16);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...bodyGray);
+    splitNotes.forEach((ln, idx) => doc.text(ln, margin + 12, y + 31 + idx * 13));
+    y += boxH + 10;
+  }
+
+  // Next Steps callout
+  ensure(52);
+  y += 10;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...darkGray);
+  y += 13;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...midGray);
+  );
+  nextSteps.forEach(ln => { doc.text(ln, margin, y); y += 12; });
+
+  // Unified Footer on every page
   const pageCount = doc.internal.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
+    doc.setDrawColor(...ruleColor);
+    doc.setLineWidth(0.5);
+    doc.line(margin, pageHeight - 54, right, pageHeight - 54);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(150, 150, 150);
-    doc.text('This quote is valid for 30 days from the date above. A signed agreement and deposit are required to reserve your date.', margin, 740);
-    doc.text(`Braxton Media Co  •  ${BUSINESS.email}  •  instagram.com/braxtonmediaco`, margin, 754);
+    doc.setFontSize(8.5);
+    doc.setTextColor(145, 148, 156);
+    doc.text(`${BUSINESS.name}  |  ${BUSINESS.email}  |  ${BUSINESS.phone}  |  ${BUSINESS.web}`, margin, pageHeight - 38);
+    doc.text(`${quoteNo}  |  Page ${i} of ${pageCount}`, right, pageHeight - 38, { align: 'right' });
   }
 
   return doc;
 }
 
 // ---------- SIGNABLE AGREEMENT ----------
-const money = n => `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2})}`;
-const fmtDate = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}) : '';
-const fmtTime = t => {
-  if (!t) return '';
-  const [h, m] = t.split(':').map(Number);
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
-};
-
 function buildTerms(ctx) {
   const T = TERMS;
-  const terms = [
+  return [
     { title: 'Parties and Services', body:
       `${BUSINESS.name}, owned by ${BUSINESS.owner} ("Photographer"), is an independent contractor and will provide the services listed in this Agreement to ${ctx.clientLabel} ("Client"). Anything not listed, such as extra edited cuts, extra coverage time, raw files or prints, is quoted separately.` },
     { title: 'Booking and Payment', body:
@@ -727,7 +886,6 @@ function buildTerms(ctx) {
     { title: 'General', body:
       'This Agreement is the entire agreement and can be changed only in writing signed by both parties. If any part is unenforceable, the rest still applies. Nebraska law governs, disputes go to the courts of Buffalo County, Nebraska, and electronic signatures count as originals.' }
   ];
-  return terms;
 }
 
 function agreementReady() {
@@ -755,8 +913,7 @@ async function buildAgreementPDF() {
   const right = pageWidth - margin;
 
   const blue = [42, 46, 229], dark = [40, 40, 40], mid = [110, 110, 110], bodyC = [70, 70, 70], rule = [215, 217, 235];
-  let y = 60;
-  const ensure = need => { if (y + need > bottom) { doc.addPage(); y = 60; } };
+  const ensure = need => { if (y + need > bottom) { doc.addPage(); y = 55; } };
   const val = id => document.getElementById(id).value.trim();
 
   const clientName = val('clientName');
@@ -776,35 +933,14 @@ async function buildAgreementPDF() {
   const hasPhoto = !!(state.photoCategory && state.photoTier);
   const vx = getVideoExtras();
 
-  const initials = (clientName.match(/[A-Za-z]+/g) || ['X']).map(w => w[0].toUpperCase()).join('').slice(0, 3);
-  const now = new Date();
-  const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-  const agreementNo = `BMC-${ymd}-${initials}`;
-  const today = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const agreementNo = makeDocRef('BMC', clientName);
+  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
-  // ----- Header -----
-  let logoLoaded = false;
-  try {
-    const logoDataUrl = await loadImageAsDataURL('logos/dark/Bottom Third Logo.ai');
-    const props = doc.getImageProperties(logoDataUrl);
-    const logoHeight = 34;
-    doc.addImage(logoDataUrl, 'PNG', margin, y - 24, (props.width / props.height) * logoHeight, logoHeight);
-    logoLoaded = true;
-  } catch (e) { logoLoaded = false; }
-  if (!logoLoaded) {
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.setTextColor(...dark);
-    doc.text('BRAXTON MEDIA CO', margin, y);
-  }
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...mid);
-  doc.text('Photography & Videography | Kearney, NE', margin, y + 16);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(...blue);
-  doc.text('SERVICE AGREEMENT', right, y, { align: 'right' });
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...mid);
-  doc.text(`Agreement No. ${agreementNo}`, right, y + 16, { align: 'right' });
-  doc.text(`Date: ${today}`, right, y + 30, { align: 'right' });
-  y += 44;
-  doc.setDrawColor(...blue); doc.setLineWidth(1.5); doc.line(margin, y, right, y);
-  y += 24;
+  let y = await drawDocHeader(doc, {
+    docTitle: 'SERVICE AGREEMENT',
+    docNumber: `Agreement No. ${agreementNo}`,
+    metaLines: [`Date: ${today}`]
+  });
 
   // ----- Helpers -----
   const section = title => {
@@ -912,7 +1048,6 @@ async function buildAgreementPDF() {
   });
   terms.forEach((t, i) => {
     if (i === terms.length - 1) {
-      // keep the last clause on the same page as the signatures so the signature page is never alone
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
       const lastLines = doc.splitTextToSize(t.body, contentW).length;
       ensure(13 + lastLines * 12.6 + 5 + 150);
@@ -961,9 +1096,12 @@ async function buildAgreementPDF() {
   const pageCount = doc.internal.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(150, 150, 150);
-    doc.text(`${BUSINESS.name}  |  ${BUSINESS.email}  |  ${BUSINESS.phone}  |  ${BUSINESS.web}`, margin, pageHeight - 40);
-    doc.text(`${agreementNo}  |  Page ${i} of ${pageCount}`, right, pageHeight - 40, { align: 'right' });
+    doc.setDrawColor(...rule);
+    doc.setLineWidth(0.5);
+    doc.line(margin, pageHeight - 54, right, pageHeight - 54);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(145, 148, 156);
+    doc.text(`${BUSINESS.name}  |  ${BUSINESS.email}  |  ${BUSINESS.phone}  |  ${BUSINESS.web}`, margin, pageHeight - 38);
+    doc.text(`${agreementNo}  |  Page ${i} of ${pageCount}`, right, pageHeight - 38, { align: 'right' });
   }
   return doc;
 }
@@ -978,6 +1116,7 @@ async function buildByKind(kind) {
 
 async function openPreview(kind) {
   if (kind === 'agreement' && !agreementReady()) return;
+  if (kind === 'quote' && !quoteReady()) return;
   _previewKind = kind;
   const doc = await buildByKind(kind);
   if (_cachedPreviewUrl) URL.revokeObjectURL(_cachedPreviewUrl);
@@ -995,8 +1134,9 @@ function closePreview() {
 
 async function downloadDoc(kind) {
   if (kind === 'agreement' && !agreementReady()) return;
+  if (kind === 'quote' && !quoteReady()) return;
   const doc = await buildByKind(kind);
-  const clientName = document.getElementById('clientName').value || 'Client';
+  const clientName = document.getElementById('clientName').value.trim() || 'Client';
   const fileClient = clientName.replace(/[^a-z0-9]/gi, '_');
   doc.save(`BraxtonMediaCo_${kind === 'agreement' ? 'Agreement' : 'Quote'}_${fileClient}.pdf`);
 }
