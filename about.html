@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>About Me | Braxton Media Co</title>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Braxton Media Co">
+    <meta property="og:title" content="About Me | Braxton Media Co">
+    <meta property="og:description" content="About Braxton Warrington, a photographer and videographer based in Kearney, Nebraska. Event coverage, proposal photos, and high-quality video and photo work by Braxton Media Co.">
     <meta name="description" content="About Braxton Warrington, a photographer and videographer based in Kearney, Nebraska. Event coverage, proposal photos, and high-quality video and photo work by Braxton Media Co.">
     <link rel="icon" type="image/svg+xml" href="logos/icon.svg">
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -122,7 +126,7 @@
                 <div class="grid md:grid-cols-2 gap-16 items-center">
                     <div class="relative group">
                         <div class="aspect-[3/4] rounded-3xl overflow-hidden bg-slate-800 border-2 border-brand-gray/30 shadow-2xl rotate-2 hover:rotate-0 transition-all duration-500 hover:shadow-[0_0_40px_rgba(42,46,229,0.3)]">
-                            <img src="images/me1.jpg" alt="Portrait of Braxton Warrington, photographer and videographer in Kearney, Nebraska" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 ease-in-out blur-md" data-blur-up>
+                            <img src="images/me1.jpg" alt="Portrait of Braxton Warrington, photographer and videographer in Kearney, Nebraska" class="w-full h-full object-cover md:grayscale md:group-hover:grayscale-0 transition-all duration-700 ease-in-out">
                         </div>
                         <div class="absolute -bottom-6 -right-6 bg-brand-blue/90 backdrop-blur-md p-8 rounded-2xl text-white hidden md:block shadow-xl border border-white/20">
                             <p class="font-black text-4xl">3+</p>
@@ -205,17 +209,6 @@
         mobileMenuBtn.addEventListener('click', () => {
             const isHidden = mobileMenu.classList.toggle('hidden');
             mobileMenuBtn.setAttribute('aria-expanded', String(!isHidden));
-        });
-
-        // Blur-up images: clear the blur once loaded (or if loading fails, so it never stays blurred)
-        document.querySelectorAll('img[data-blur-up]').forEach(img => {
-            const reveal = () => img.classList.remove('blur-md');
-            if (img.complete) {
-                reveal();
-            } else {
-                img.addEventListener('load', reveal);
-                img.addEventListener('error', reveal);
-            }
         });
     </script>
 </body>

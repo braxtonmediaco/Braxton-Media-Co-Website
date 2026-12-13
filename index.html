@@ -4,10 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Braxton Media Co | Kearney NE</title>
+    <meta name="description" content="Photography and videography in Kearney, Nebraska: weddings, portraits, sports, events, real estate and promo video by Braxton Media Co.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Braxton Media Co">
+    <meta property="og:title" content="Braxton Media Co | Photography & Videography in Kearney, NE">
+    <meta property="og:description" content="Photography and videography in Kearney, Nebraska: weddings, portraits, sports, events, real estate and promo video by Braxton Media Co.">
     <link rel="icon" type="image/svg+xml" href="logos/icon.svg">
     
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://unpkg.com/lucide@0.468.0"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
 
     <script>
@@ -29,21 +36,28 @@
         @media (min-width: 768px) { .parallax-bg { background-image: url('images/me.JPG'); background-attachment: fixed; background-position: center; background-repeat: no-repeat; background-size: cover; box-shadow: inset 0 0 100px rgba(18,18,18,0.9); } }
         .glass { background: rgba(30, 30, 30, 0.4); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(79, 79, 81, 0.3); }
         .glass:hover { background: rgba(42, 46, 229, 0.1); border: 1px solid rgba(42, 46, 229, 0.5); box-shadow: 0 0 30px rgba(42, 46, 229, 0.2); }
+        @media (prefers-reduced-motion: reduce) {
+            .fade-in { animation: none; opacity: 1; }
+            * { scroll-behavior: auto !important; }
+        }
     </style>
 </head>
-<body class="bg-brand-dark text-slate-300 font-sans antialiased selection:bg-brand-blue selection:text-white relative overflow-x-hidden">
+<body class="bg-brand-dark text-slate-300 font-sans antialiased selection:bg-brand-blue selection:text-white relative overflow-x-hidden flex flex-col min-h-screen">
+
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:bg-brand-blue focus:text-white focus:px-4 focus:py-2 focus:rounded-full">Skip to main content</a>
+
 
     <div class="fixed inset-0 z-0 pointer-events-none">
         <div class="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-brand-blue/20 rounded-full blur-[120px]"></div>
         <div class="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-brand-blue/10 rounded-full blur-[120px]"></div>
     </div>
 
-    <nav class="fixed w-full z-50 bg-brand-dark/80 backdrop-blur-xl border-b border-brand-gray/30">
+    <nav aria-label="Main" class="fixed w-full z-50 bg-brand-dark/80 backdrop-blur-xl border-b border-brand-gray/30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-24 items-center">
                 <div class="flex-shrink-0 flex items-center cursor-pointer hover:scale-105 transition-transform duration-300">
                     <a href="index.html" aria-label="Go to Home">
-                        <img src="logos/Bottom Third Logo.svg" alt="Braxton Media Co" class="h-14 md:h-20 w-auto drop-shadow-[0_0_10px_rgba(42,46,229,0.4)]">
+                        <img src="logos/Bottom%20Third%20Logo.svg" alt="Braxton Media Co" class="h-14 md:h-20 w-auto drop-shadow-[0_0_10px_rgba(42,46,229,0.4)]">
                     </a>
                 </div>
                 
@@ -55,8 +69,8 @@
                 </div>
 
                 <div class="flex md:hidden">
-                    <button onclick="toggleMobileMenu()" class="text-white hover:text-brand-blue p-2 focus:outline-none" aria-label="Toggle mobile menu" id="mobile-menu-btn">
-                        <i data-lucide="menu" class="h-8 w-8"></i>
+                    <button type="button" aria-controls="mobile-menu" onclick="toggleMobileMenu()" class="text-white hover:text-brand-blue p-2 focus:outline-none" aria-label="Toggle mobile menu" id="mobile-menu-btn">
+                        <i aria-hidden="true" data-lucide="menu" class="h-8 w-8"></i>
                     </button>
                 </div>
             </div>
@@ -66,7 +80,7 @@
             <div class="px-4 pt-2 pb-6 space-y-2">
                 <a href="portfolio.html" class="block w-full text-left px-4 py-3 text-white hover:bg-brand-gray/20 rounded-xl font-bold transition-colors">Portfolio</a>
                 <a href="about.html" class="block w-full text-left px-4 py-3 text-white hover:bg-brand-gray/20 rounded-xl font-bold transition-colors">About Me</a>
-                <a href="downloads.html" class="block w-full text-left px-4 py-3 text-white hover:bg-brand-gray/20 rounded-xl font-bold transition-colors">Downloads</a>
+                <a href="downloads.html" class="block w-full text-left px-4 py-3 text-white hover:bg-brand-gray/20 rounded-xl font-bold transition-colors">Download Links</a>
                 <a href="contact.html" class="block w-full text-center px-4 py-3 mt-4 bg-brand-blue text-white font-black hover:bg-white hover:text-brand-blue rounded-xl transition-all duration-300">Contact</a>
             </div>
         </div>
@@ -78,7 +92,7 @@
         </a>
     </div>
 
-    <main class="pt-24 min-h-screen flex flex-col justify-between relative z-10">
+    <main id="main-content" class="pt-24 grow relative z-10">
         
         <section class="page-section">
             <div class="relative h-[90vh] flex items-center justify-center overflow-hidden parallax-bg rounded-b-[3rem]">
@@ -89,7 +103,7 @@
                         <span class="text-brand-blue">Motion</span>
                     </h1>
                     <p class="text-xl md:text-2xl text-slate-300 mb-12 font-medium drop-shadow-md max-w-3xl mx-auto leading-relaxed">
-                        Professional Photography & Videography for weddings, brands, events, portraits, sports, events and real estate.
+                        Professional Photography & Videography for weddings, brands, portraits, sports, events and real estate.
                     </p>
                     <div class="flex flex-col sm:flex-row gap-6 justify-center">
                         <a href="portfolio.html" class="px-10 py-4 bg-brand-blue text-white font-black text-lg rounded-full hover:shadow-[0_0_30px_rgba(42,46,229,0.6)] transition-all duration-300 transform hover:scale-105 border border-transparent">View Work</a>
@@ -103,43 +117,45 @@
                     <div class="grid md:grid-cols-3 gap-8">
                         <div class="p-10 glass rounded-3xl transition-all duration-500 hover:-translate-y-2 group">
                             <div class="w-12 h-12 md:w-16 md:h-16 bg-brand-gray/20 rounded-2xl flex items-center justify-center mb-8 group-hover:bg-brand-blue group-hover:text-white transition-all duration-500 text-brand-blue border border-brand-gray/30">
-                                <i data-lucide="camera" class="w-6 h-6 md:w-8 md:h-8"></i>
+                                <i aria-hidden="true" data-lucide="camera" class="w-6 h-6 md:w-8 md:h-8"></i>
                             </div>
                             <h3 class="text-3xl font-black text-white mb-4">Photography</h3>
-                            <p class="text-slate-400 leading-relaxed text-lg font-medium">High resolution photos from real estate to portraits. Visit my portfolio for more!</p>
+                            <p class="text-slate-400 leading-relaxed text-lg font-medium">High-resolution photos, from real estate listings to portraits.</p>
                         </div>
                         <div class="p-10 glass rounded-3xl transition-all duration-500 hover:-translate-y-2 group">
                             <div class="w-12 h-12 md:w-16 md:h-16 bg-brand-gray/20 rounded-2xl flex items-center justify-center mb-8 group-hover:bg-brand-blue group-hover:text-white transition-all duration-500 text-brand-blue border border-brand-gray/30">
-                                <i data-lucide="video" class="w-6 h-6 md:w-8 md:h-8"></i>
+                                <i aria-hidden="true" data-lucide="video" class="w-6 h-6 md:w-8 md:h-8"></i>
                             </div>
                             <h3 class="text-3xl font-black text-white mb-4">Videography</h3>
-                            <p class="text-slate-400 leading-relaxed text-lg font-medium">4K cinematic storytelling, drone footage, and professional editing services for high quality videos. Visit my portfolio for more!</p>
+                            <p class="text-slate-400 leading-relaxed text-lg font-medium">4K video, drone footage and full editing, from event recaps to promo spots.</p>
                         </div>
                         <div class="p-10 glass rounded-3xl transition-all duration-500 hover:-translate-y-2 group">
                             <div class="w-12 h-12 md:w-16 md:h-16 bg-brand-gray/20 rounded-2xl flex items-center justify-center mb-8 group-hover:bg-brand-blue group-hover:text-white transition-all duration-500 text-brand-blue border border-brand-gray/30">
-                                <i data-lucide="image" class="w-6 h-6 md:w-8 md:h-8"></i>
+                                <i aria-hidden="true" data-lucide="image" class="w-6 h-6 md:w-8 md:h-8"></i>
                             </div>
                             <h3 class="text-3xl font-black text-white mb-4">Editing</h3>
-                            <p class="text-slate-400 leading-relaxed text-lg font-medium">Professional editing for promotional videos to youtube videos. Visit my portfolio for more!</p>
+                            <p class="text-slate-400 leading-relaxed text-lg font-medium">Editing for promo videos, YouTube content and anything you already shot yourself.</p>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
+        </main>
+
         <footer class="bg-brand-dark border-t border-brand-gray/30 py-12 mt-auto relative z-10">
             <div class="max-w-7xl mx-auto px-4 text-center">
                 <div class="flex justify-center items-center mb-8">
-                        <img src="logos/Bottom Third Logo.svg" alt="Braxton Media Co Logo" class="h-16 md:h-24 w-auto opacity-80 hover:opacity-100 transition-opacity" loading="lazy">
+                        <img src="logos/Bottom%20Third%20Logo.svg" alt="Braxton Media Co Logo" class="h-16 md:h-24 w-auto opacity-80 hover:opacity-100 transition-opacity" loading="lazy">
                 </div>
                 <div class="flex justify-center space-x-8 mb-8">
-                    <a href="https://instagram.com/braxtonmediaco" target="_blank" aria-label="Instagram" class="text-slate-400 hover:text-[#E1306C] transition-colors duration-300 transform hover:-translate-y-1 hover:scale-110">
+                    <a href="https://instagram.com/braxtonmediaco" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="text-slate-400 hover:text-[#E1306C] transition-colors duration-300 transform hover:-translate-y-1 hover:scale-110">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line></svg>
                     </a>
-                    <a href="https://www.facebook.com/profile.php?id=61576976038649" target="_blank" aria-label="Facebook" class="text-slate-400 hover:text-[#1877F2] transition-colors duration-300 transform hover:-translate-y-1 hover:scale-110">
+                    <a href="https://www.facebook.com/profile.php?id=61576976038649" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="text-slate-400 hover:text-[#1877F2] transition-colors duration-300 transform hover:-translate-y-1 hover:scale-110">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
                     </a>
-                    <a href="https://www.youtube.com/@BraxtonMediaCo" target="_blank" aria-label="YouTube" class="text-slate-400 hover:text-[#FF0000] transition-colors duration-300 transform hover:-translate-y-1 hover:scale-110">
+                    <a href="https://www.youtube.com/@BraxtonMediaCo" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="text-slate-400 hover:text-[#FF0000] transition-colors duration-300 transform hover:-translate-y-1 hover:scale-110">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-8 h-8"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
                     </a>
                 </div>
@@ -147,7 +163,7 @@
             </div>
         </footer>
 
-    </main>
+    
 
     <script>
         lucide.createIcons();

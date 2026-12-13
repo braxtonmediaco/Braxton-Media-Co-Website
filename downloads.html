@@ -204,7 +204,7 @@
                     <div class="flex flex-col pr-4">
                         <h2 class="text-lg md:text-xl font-bold text-white group-hover:text-brand-blue transition-colors leading-tight mb-2" data-title></h2>
                         <p class="text-sm text-slate-400 font-medium flex items-center">
-                            <i aria-hidden="true" data-lucide="download" class="w-4 h-4 mr-2"></i> Download Gallery
+                            <i aria-hidden="true" data-lucide="download" class="w-4 h-4 mr-2"></i> <span data-label>Download Gallery</span>
                         </p>
                         <span class="sr-only">(opens in a new tab)</span>
                     </div>
@@ -213,6 +213,8 @@
                     </div>`;
                 // textContent keeps titles from the data file from being parsed as HTML
                 a.querySelector('[data-title]').textContent = link.title;
+                // optional per-link label, e.g. { title, url, label: 'Download Contract' }
+                a.querySelector('[data-label]').textContent = link.label || 'Download Gallery';
                 container.appendChild(a);
             });
         }
