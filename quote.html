@@ -2,1236 +2,305 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
 <title>Quote Calculator (Internal) | Braxton Media Co</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="icon" type="image/svg+xml" href="logos/icon.svg">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://unpkg.com/lucide@0.468.0"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
 <script>
   tailwind.config = {
     theme: {
       extend: {
         fontFamily: { sans: ['Montserrat', 'sans-serif'] },
-        colors: {
-          brand: { blue: '#2A2EE5', gray: '#4F4F51', dark: '#121212', light: '#f8fafc' }
-        }
+        colors: { brand: { blue: '#2A2EE5', gray: '#4F4F51', dark: '#121212' } }
       }
     }
   };
 </script>
-<style>
-  body { background: #121212; }
-  .glass {
-    background: rgba(30, 30, 30, 0.5);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(79, 79, 81, 0.3);
+<style type="text/tailwindcss">
+  @layer base {
+    body { @apply bg-brand-dark text-slate-300 font-sans antialiased min-h-screen overflow-x-hidden; }
+    input[type=number]::-webkit-inner-spin-button { opacity: 1; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: #4F4F51; border-radius: 4px; }
   }
-  .pkg-card { cursor: pointer; transition: all 0.2s ease; }
-  .pkg-card.selected {
-    border-color: #2A2EE5 !important;
-    background: rgba(42, 46, 229, 0.12);
-    box-shadow: 0 0 20px rgba(42, 46, 229, 0.25);
+
+  @layer components {
+    /* Layout */
+    .card        { @apply bg-[#1e1e1e]/50 backdrop-blur-md border border-brand-gray/30 rounded-3xl p-4 sm:p-6 md:p-8; }
+    .card-title  { @apply text-lg sm:text-xl font-black text-white mb-5 sm:mb-6 flex items-center gap-2; }
+    .card-icon   { @apply w-5 h-5 text-brand-blue shrink-0; }
+    .sub-title   { @apply text-sm font-black text-white uppercase tracking-wide mb-3; }
+    .divider     { @apply mt-6 pt-6 border-t border-brand-gray/30; }
+
+    /* Form fields (16px text stops iOS from zooming on focus) */
+    .field-label { @apply block text-xs font-bold text-slate-400 uppercase tracking-wide; }
+    .field       { @apply mt-1 w-full min-w-0 bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-base text-white focus:outline-none focus:border-brand-blue; }
+    .hint        { @apply text-slate-500 text-xs mt-1; }
+
+    /* Buttons */
+    .btn         { @apply w-full font-black py-3 rounded-full transition-all duration-300 flex items-center justify-center gap-2 text-center; }
+    .btn-solid   { @apply btn bg-brand-blue text-white hover:bg-white hover:text-brand-blue; }
+    .btn-outline { @apply btn bg-transparent border-2 border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-white; }
+    .btn-ghost   { @apply flex items-center gap-2 text-slate-400 hover:text-white text-sm font-bold border border-brand-gray/40 rounded-full px-3 sm:px-4 py-2 hover:border-brand-blue/60 transition-colors; }
+    .group-label { @apply mt-6 mb-2 text-xs font-black text-slate-500 uppercase tracking-widest; }
+
+    /* Selectable things */
+    .toggle-btn  { @apply flex-1 sm:flex-none px-6 py-3 rounded-full font-bold border border-brand-gray/40 text-white hover:border-brand-blue/60 transition-colors; }
+    .pkg-card    { @apply border border-brand-gray/40 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3 text-left cursor-pointer transition-all duration-200 sm:flex-col sm:items-start sm:justify-start; }
+    .addon-row   { @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border border-brand-gray/40 rounded-xl px-4 py-2 transition-colors; }
+
+    .toggle-btn[aria-pressed=true] { border-color: #2A2EE5; background: rgba(42, 46, 229, 0.15); }
+    .pkg-card[aria-pressed=true]   { border-color: #2A2EE5; background: rgba(42, 46, 229, 0.12); box-shadow: 0 0 20px rgba(42, 46, 229, 0.25); }
+    .addon-row.selected            { border-color: #2A2EE5; background: rgba(42, 46, 229, 0.08); }
   }
-  .addon-row.selected {
-    border-color: #2A2EE5 !important;
-    background: rgba(42, 46, 229, 0.08);
-  }
-  input[type=number]::-webkit-inner-spin-button { opacity: 1; }
-  ::-webkit-scrollbar { width: 8px; }
-  ::-webkit-scrollbar-thumb { background: #4F4F51; border-radius: 4px; }
 </style>
 </head>
-<body class="text-slate-300 font-sans antialiased min-h-screen">
+<body>
 
-<header class="border-b border-brand-gray/30 bg-brand-dark/90 sticky top-0 z-40 backdrop-blur-xl">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex items-center justify-between">
-    <div class="flex items-center gap-4">
-      <img src="logos/Bottom Third Logo.svg" alt="Braxton Media Co" class="h-12 md:h-16 w-auto drop-shadow-[0_0_10px_rgba(42,46,229,0.4)]">
-      <div>
-        <h1 class="text-xl md:text-2xl font-black text-white tracking-tight">Quote <span class="text-brand-blue">Builder</span></h1>
-        <p class="text-slate-500 text-xs font-bold uppercase tracking-widest">Internal tool — not for client viewing</p>
+<header class="border-b border-brand-gray/30 bg-brand-dark/90 sticky top-0 z-40 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+      <img src="logos/Bottom Third Logo.svg" alt="Braxton Media Co" class="h-10 sm:h-12 md:h-16 w-auto shrink-0 drop-shadow-[0_0_10px_rgba(42,46,229,0.4)]">
+      <div class="min-w-0">
+        <h1 class="text-lg md:text-2xl font-black text-white tracking-tight leading-tight">Quote <span class="text-brand-blue">Builder</span></h1>
+        <p class="text-slate-500 text-[10px] sm:text-xs font-bold uppercase tracking-widest truncate">
+          Internal tool<span class="hidden sm:inline"> — not for client viewing</span>
+        </p>
       </div>
     </div>
-    <button type="button" onclick="resetAll()" class="hidden sm:flex items-center gap-2 text-slate-400 hover:text-white text-sm font-bold border border-brand-gray/40 rounded-full px-4 py-2 hover:border-brand-blue/60 transition-colors">
-      <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset
+    <button type="button" data-action="reset" class="btn-ghost shrink-0" aria-label="Reset quote">
+      <i data-lucide="rotate-ccw" class="w-4 h-4"></i><span class="hidden sm:inline">Reset</span>
     </button>
   </div>
 </header>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid lg:grid-cols-3 gap-8">
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-32 lg:pb-10 grid lg:grid-cols-3 gap-6 lg:gap-8">
 
-  <!-- LEFT / MAIN COLUMN -->
-  <div class="lg:col-span-2 space-y-8">
+  <!-- ============ FORM COLUMN ============ -->
+  <form id="quoteForm" class="lg:col-span-2 min-w-0 space-y-6 lg:space-y-8" novalidate>
 
-    <!-- Client Info -->
-    <section class="glass rounded-3xl p-6 md:p-8">
-      <h2 class="text-xl font-black text-white mb-6 flex items-center gap-2"><i data-lucide="user" class="w-5 h-5 text-brand-blue"></i> Client &amp; Project Info</h2>
+    <section class="card">
+      <h2 class="card-title"><i data-lucide="user" class="card-icon"></i> Client &amp; Project Info</h2>
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
-          <label for="clientName" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Client Name</label>
-          <input id="clientName" type="text" placeholder="Jane Doe" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="clientName" class="field-label">Client Name</label>
+          <input id="clientName" type="text" autocomplete="off" placeholder="Jane Doe" class="field">
         </div>
         <div>
-          <label for="clientCompany" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Company (optional)</label>
-          <input id="clientCompany" type="text" placeholder="Doe Realty" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="clientCompany" class="field-label">Company (optional)</label>
+          <input id="clientCompany" type="text" autocomplete="off" placeholder="Doe Realty" class="field">
         </div>
         <div>
-          <label for="clientEmail" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Email</label>
-          <input id="clientEmail" type="email" placeholder="jane@email.com" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="clientEmail" class="field-label">Email</label>
+          <input id="clientEmail" type="email" inputmode="email" autocomplete="off" placeholder="jane@email.com" class="field">
         </div>
         <div>
-          <label for="clientPhone" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Phone</label>
-          <input id="clientPhone" type="tel" placeholder="(308) 555-0100" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="clientPhone" class="field-label">Phone</label>
+          <input id="clientPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="(308) 555-0100" class="field">
         </div>
         <div>
-          <label for="eventDate" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Event / Shoot Date</label>
-          <input id="eventDate" type="date" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="eventDate" class="field-label">Event / Shoot Date</label>
+          <input id="eventDate" type="date" class="field">
         </div>
         <div>
-          <label for="eventLocation" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Location</label>
-          <input id="eventLocation" type="text" placeholder="Kearney, NE" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="eventLocation" class="field-label">Location</label>
+          <input id="eventLocation" type="text" autocomplete="off" placeholder="Kearney, NE" class="field">
         </div>
       </div>
       <div class="mt-4">
-        <label for="quoteNotes" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Notes for quote (optional)</label>
-        <textarea id="quoteNotes" rows="2" placeholder="Anything specific to mention on the quote..." class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue resize-none"></textarea>
+        <label for="quoteNotes" class="field-label">Notes for quote (optional)</label>
+        <textarea id="quoteNotes" rows="2" placeholder="Anything specific to mention on the quote..." class="field resize-none"></textarea>
       </div>
     </section>
 
-    <!-- Service Type Toggle -->
-    <section class="glass rounded-3xl p-6 md:p-8">
-      <h2 class="text-xl font-black text-white mb-6 flex items-center gap-2"><i data-lucide="sliders-horizontal" class="w-5 h-5 text-brand-blue"></i> Service Type</h2>
-      <div class="flex flex-wrap gap-3" id="serviceTypeToggle">
-        <button type="button" data-type="photo" class="type-btn px-6 py-3 rounded-full font-bold border border-brand-gray/40 text-white hover:border-brand-blue/60 transition-colors">Photography</button>
-        <button type="button" data-type="video" class="type-btn px-6 py-3 rounded-full font-bold border border-brand-gray/40 text-white hover:border-brand-blue/60 transition-colors">Videography</button>
+    <section class="card">
+      <h2 class="card-title"><i data-lucide="sliders-horizontal" class="card-icon"></i> Service Type</h2>
+      <div class="flex flex-wrap gap-3">
+        <button type="button" data-service="photo" aria-pressed="false" class="toggle-btn">Photography</button>
+        <button type="button" data-service="video" aria-pressed="false" class="toggle-btn">Videography</button>
       </div>
-      <p class="text-slate-500 text-xs mt-3">Select one or both. Package options below will update.</p>
+      <p class="hint mt-3">Select one or both. Package options below will update.</p>
     </section>
 
-    <!-- Photo Packages -->
-    <section id="photoSection" class="glass rounded-3xl p-6 md:p-8 hidden">
-      <h2 class="text-xl font-black text-white mb-6 flex items-center gap-2"><i data-lucide="camera" class="w-5 h-5 text-brand-blue"></i> Photography Package</h2>
-      <div>
-        <label for="photoCategory" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Category</label>
-        <select id="photoCategory" class="mt-1 mb-6 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue"></select>
-      </div>
-      <div id="photoPackages" class="grid sm:grid-cols-3 gap-4"></div>
+    <section id="photoSection" class="card hidden">
+      <h2 class="card-title"><i data-lucide="camera" class="card-icon"></i> Photography Package</h2>
+      <label for="photoCategory" class="field-label">Category</label>
+      <select id="photoCategory" data-category-for="photo" class="field mb-5 sm:mb-6"></select>
+      <div id="photoPackages" class="grid sm:grid-cols-3 gap-3 sm:gap-4"></div>
     </section>
 
-    <!-- Video Packages -->
-    <section id="videoSection" class="glass rounded-3xl p-6 md:p-8 hidden">
-      <h2 class="text-xl font-black text-white mb-6 flex items-center gap-2"><i data-lucide="video" class="w-5 h-5 text-brand-blue"></i> Videography Package</h2>
-      <div>
-        <label for="videoCategory" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Category</label>
-        <select id="videoCategory" class="mt-1 mb-6 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue"></select>
-      </div>
-      <div id="videoPackages" class="grid sm:grid-cols-3 gap-4"></div>
+    <section id="videoSection" class="card hidden">
+      <h2 class="card-title"><i data-lucide="video" class="card-icon"></i> Videography Package</h2>
+      <label for="videoCategory" class="field-label">Category</label>
+      <select id="videoCategory" data-category-for="video" class="field mb-5 sm:mb-6"></select>
+      <div id="videoPackages" class="grid sm:grid-cols-3 gap-3 sm:gap-4"></div>
 
-      <div class="mt-6 pt-6 border-t border-brand-gray/30">
-        <h3 class="text-sm font-black text-white uppercase tracking-wide mb-3">Multiple Videos</h3>
+      <div class="divider">
+        <h3 class="sub-title">Multiple Videos</h3>
         <div class="grid sm:grid-cols-2 gap-4">
           <div>
-            <label for="videoCount" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Number of Videos</label>
-            <input id="videoCount" type="number" min="1" step="1" value="1" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
-            <p class="text-slate-500 text-xs mt-1">The first video is covered by the package.</p>
+            <label for="videoCount" class="field-label">Number of Videos</label>
+            <input id="videoCount" type="number" inputmode="numeric" min="1" step="1" value="1" class="field">
+            <p class="hint">The first video is covered by the package.</p>
           </div>
           <div>
-            <label for="extraVideoPct" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Each Additional Video (% of package price)</label>
-            <input id="extraVideoPct" type="number" min="0" max="100" step="1" value="50" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
-            <p id="extraVideoHint" class="text-slate-500 text-xs mt-1">Select a video package to see the per-video rate.</p>
+            <label for="extraVideoPct" class="field-label">Each Additional Video (% of package)</label>
+            <input id="extraVideoPct" type="number" inputmode="decimal" min="0" max="100" step="1" value="50" class="field">
+            <p id="extraVideoHint" class="hint"></p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Add-ons -->
-    <section class="glass rounded-3xl p-6 md:p-8">
-      <h2 class="text-xl font-black text-white mb-6 flex items-center gap-2"><i data-lucide="plus-circle" class="w-5 h-5 text-brand-blue"></i> Add-ons</h2>
+    <section class="card">
+      <h2 class="card-title"><i data-lucide="plus-circle" class="card-icon"></i> Add-ons</h2>
       <div id="addonsList" class="space-y-3"></div>
 
-      <div class="mt-6 pt-6 border-t border-brand-gray/30">
-        <h3 class="text-sm font-black text-white uppercase tracking-wide mb-3">Custom Line Item</h3>
-        <div class="grid sm:grid-cols-[1fr_140px_auto] gap-3">
-          <input id="customLabel" type="text" placeholder="Description" class="bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
-          <input id="customPrice" type="number" min="0" step="1" placeholder="$ amount" class="bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
-          <button type="button" onclick="addCustomItem()" class="bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-black px-6 py-3 rounded-xl transition-colors">Add</button>
+      <div class="divider">
+        <h3 class="sub-title">Custom Line Item</h3>
+        <div class="grid gap-3 sm:grid-cols-[1fr_140px_auto]">
+          <input id="customLabel" type="text" autocomplete="off" placeholder="Description" aria-label="Custom item description" class="field !mt-0">
+          <input id="customPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="$ amount" aria-label="Custom item amount" class="field !mt-0">
+          <button type="button" data-action="addCustom" class="bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-black px-6 py-3 rounded-xl transition-colors">Add</button>
         </div>
         <div id="customItemsList" class="mt-3 space-y-2"></div>
       </div>
     </section>
 
-    <!-- Travel & Discount -->
-    <section class="glass rounded-3xl p-6 md:p-8">
-      <h2 class="text-xl font-black text-white mb-6 flex items-center gap-2"><i data-lucide="calculator" class="w-5 h-5 text-brand-blue"></i> Travel &amp; Adjustments</h2>
+    <section class="card">
+      <h2 class="card-title"><i data-lucide="calculator" class="card-icon"></i> Travel &amp; Adjustments</h2>
       <div class="grid sm:grid-cols-3 gap-4">
         <div>
-          <label for="travelMiles" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Miles over 30 (round trip)</label>
-          <input id="travelMiles" type="number" min="0" value="0" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
-          <p class="text-slate-500 text-xs mt-1">$0.50/mile</p>
+          <label for="travelMiles" class="field-label">Miles over 30 (round trip)</label>
+          <input id="travelMiles" type="number" inputmode="decimal" min="0" value="0" class="field">
+          <p id="travelRateHint" class="hint"></p>
         </div>
         <div>
-          <label for="discountFlat" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Discount ($)</label>
-          <input id="discountFlat" type="number" min="0" value="0" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="discountFlat" class="field-label">Discount ($)</label>
+          <input id="discountFlat" type="number" inputmode="decimal" min="0" value="0" class="field">
         </div>
         <div>
-          <label for="taxPercent" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Sales Tax (%)</label>
-          <input id="taxPercent" type="number" min="0" step="0.1" value="0" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="taxPercent" class="field-label">Sales Tax (%)</label>
+          <input id="taxPercent" type="number" inputmode="decimal" min="0" step="0.1" value="0" class="field">
         </div>
       </div>
     </section>
 
-    <!-- Agreement Details -->
-    <section class="glass rounded-3xl p-6 md:p-8">
-      <h2 class="text-xl font-black text-white mb-2 flex items-center gap-2"><i data-lucide="file-signature" class="w-5 h-5 text-brand-blue"></i> Agreement Details</h2>
-      <p class="text-slate-500 text-xs mb-6">Retainer % also displays on the Quote deposit callout. Other fields below apply to the signable agreement.</p>
+    <section class="card">
+      <h2 class="card-title !mb-2"><i data-lucide="file-signature" class="card-icon"></i> Agreement Details</h2>
+      <p class="hint mb-6">Retainer % also shows on the quote's deposit line. The other fields apply to the signable agreement.</p>
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
-          <label for="startTime" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Start Time</label>
-          <input id="startTime" type="time" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="startTime" class="field-label">Start Time</label>
+          <input id="startTime" type="time" class="field">
         </div>
         <div>
-          <label for="endTime" class="text-xs font-bold text-slate-400 uppercase tracking-wide">End Time</label>
-          <input id="endTime" type="time" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="endTime" class="field-label">End Time</label>
+          <input id="endTime" type="time" class="field">
         </div>
         <div>
-          <label for="retainerPct" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Retainer Due at Signing (% of total)</label>
-          <input id="retainerPct" type="number" min="0" max="100" step="1" value="50" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="retainerPct" class="field-label">Retainer Due at Signing (% of total)</label>
+          <input id="retainerPct" type="number" inputmode="decimal" min="0" max="100" step="1" value="50" class="field">
         </div>
         <div>
-          <label for="balanceDue" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Balance Due By (optional)</label>
-          <input id="balanceDue" type="date" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
-          <p class="text-slate-500 text-xs mt-1">Left blank, the agreement says &quot;on or before the shoot date&quot;.</p>
+          <label for="balanceDue" class="field-label">Balance Due By (optional)</label>
+          <input id="balanceDue" type="date" class="field">
+          <p class="hint">Left blank, the agreement says &quot;on or before the shoot date&quot;.</p>
         </div>
         <div>
-          <label for="turnaroundDays" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Delivery Turnaround (days)</label>
-          <input id="turnaroundDays" type="number" min="1" step="1" value="14" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="turnaroundDays" class="field-label">Delivery Turnaround (days)</label>
+          <input id="turnaroundDays" type="number" inputmode="numeric" min="1" step="1" value="14" class="field">
         </div>
         <div>
-          <label for="usageLicense" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Usage License</label>
-          <select id="usageLicense" class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue">
+          <label for="usageLicense" class="field-label">Usage License</label>
+          <select id="usageLicense" class="field">
             <option value="personal">Personal use</option>
             <option value="commercial">Commercial / marketing use</option>
           </select>
         </div>
       </div>
       <div class="mt-4">
-        <label for="specialRequests" class="text-xs font-bold text-slate-400 uppercase tracking-wide">Special Requests / Shot List (optional)</label>
-        <textarea id="specialRequests" rows="2" placeholder="Key people, must-have shots, timeline notes..." class="mt-1 w-full bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-brand-blue resize-none"></textarea>
+        <label for="specialRequests" class="field-label">Special Requests / Shot List (optional)</label>
+        <textarea id="specialRequests" rows="2" placeholder="Key people, must-have shots, timeline notes..." class="field resize-none"></textarea>
       </div>
     </section>
 
-  </div>
+  </form>
 
-  <!-- RIGHT / SUMMARY SIDEBAR -->
-  <div class="lg:col-span-1">
-    <div class="glass rounded-3xl p-6 md:p-8 sticky top-28">
-      <h2 class="text-xl font-black text-white mb-6 flex items-center gap-2"><i data-lucide="receipt" class="w-5 h-5 text-brand-blue"></i> Quote Summary</h2>
-      <div id="summaryLines" class="space-y-2 text-sm mb-4 max-h-72 overflow-y-auto pr-1">
-        <p class="text-slate-500 italic">Select a package to begin...</p>
-      </div>
-      <div class="border-t border-brand-gray/30 pt-4 space-y-1 text-sm">
-        <div class="flex justify-between text-slate-400"><span>Subtotal</span><span id="sumSubtotal">$0.00</span></div>
-        <div class="flex justify-between text-slate-400"><span>Travel</span><span id="sumTravel">$0.00</span></div>
-        <div class="flex justify-between text-slate-400"><span>Discount</span><span id="sumDiscount">-$0.00</span></div>
-        <div class="flex justify-between text-slate-400"><span>Tax</span><span id="sumTax">$0.00</span></div>
-      </div>
+  <!-- ============ SUMMARY COLUMN ============ -->
+  <aside class="lg:col-span-1 min-w-0">
+    <div id="summaryCard" class="card lg:sticky lg:top-28">
+      <h2 class="card-title"><i data-lucide="receipt" class="card-icon"></i> Quote Summary</h2>
+
+      <div id="summaryLines" class="space-y-2 text-sm mb-4 lg:max-h-72 lg:overflow-y-auto pr-1"></div>
+
+      <dl class="border-t border-brand-gray/30 pt-4 space-y-1 text-sm text-slate-400">
+        <div class="flex justify-between"><dt>Subtotal</dt><dd id="sumSubtotal">$0.00</dd></div>
+        <div class="flex justify-between"><dt>Travel</dt><dd id="sumTravel">$0.00</dd></div>
+        <div class="flex justify-between"><dt>Discount</dt><dd id="sumDiscount">-$0.00</dd></div>
+        <div class="flex justify-between"><dt>Tax</dt><dd id="sumTax">$0.00</dd></div>
+      </dl>
+
       <div class="border-t border-brand-gray/30 mt-3 pt-4 flex justify-between items-center">
         <span class="text-lg font-black text-white">Total</span>
         <span id="sumTotal" class="text-3xl font-black text-brand-blue">$0.00</span>
       </div>
-      <div class="mt-3 space-y-1 text-sm">
-        <div class="flex justify-between text-slate-400"><span>Retainer at signing</span><span id="sumRetainer">$0.00</span></div>
-        <div class="flex justify-between text-slate-400"><span>Remaining balance</span><span id="sumBalance">$0.00</span></div>
-      </div>
-      <p class="mt-6 mb-2 text-xs font-black text-slate-500 uppercase tracking-widest">Quote</p>
-      <button type="button" onclick="previewPDF()" class="w-full bg-transparent border-2 border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-white font-black py-3 rounded-full transition-all duration-300 flex items-center justify-center gap-2">
-        <i data-lucide="eye" class="w-5 h-5"></i> Preview Quote
-      </button>
-      <button type="button" onclick="downloadPDF()" class="mt-3 w-full bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-black py-3 rounded-full transition-all duration-300 flex items-center justify-center gap-2">
-        <i data-lucide="file-down" class="w-5 h-5"></i> Make Quote (PDF)
-      </button>
-      <p class="mt-6 mb-2 text-xs font-black text-slate-500 uppercase tracking-widest">Signable Agreement</p>
-      <button type="button" onclick="previewAgreement()" class="w-full bg-transparent border-2 border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-white font-black py-3 rounded-full transition-all duration-300 flex items-center justify-center gap-2">
-        <i data-lucide="eye" class="w-5 h-5"></i> Preview Agreement
-      </button>
-      <button type="button" onclick="downloadAgreement()" class="mt-3 w-full bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-black py-3 rounded-full transition-all duration-300 flex items-center justify-center gap-2">
-        <i data-lucide="file-signature" class="w-5 h-5"></i> Make Signable Agreement (PDF)
-      </button>
-      <button type="button" onclick="resetAll()" class="sm:hidden mt-3 w-full text-slate-400 hover:text-white text-sm font-bold border border-brand-gray/40 rounded-full py-3">Reset All</button>
+
+      <dl class="mt-3 space-y-1 text-sm text-slate-400">
+        <div class="flex justify-between"><dt>Retainer at signing</dt><dd id="sumRetainer">$0.00</dd></div>
+        <div class="flex justify-between"><dt>Remaining balance</dt><dd id="sumBalance">$0.00</dd></div>
+      </dl>
+
+      <p class="group-label">Quote</p>
+      <button type="button" data-action="previewQuote" class="btn-outline"><i data-lucide="eye" class="w-5 h-5"></i> Preview Quote</button>
+      <button type="button" data-action="downloadQuote" class="btn-solid mt-3"><i data-lucide="file-down" class="w-5 h-5"></i> Make Quote (PDF)</button>
+
+      <p class="group-label">Signable Agreement</p>
+      <button type="button" data-action="previewAgreement" class="btn-outline"><i data-lucide="eye" class="w-5 h-5"></i> Preview Agreement</button>
+      <button type="button" data-action="downloadAgreement" class="btn-solid mt-3"><i data-lucide="file-signature" class="w-5 h-5"></i> Make Signable Agreement (PDF)</button>
     </div>
-  </div>
+  </aside>
 
 </main>
 
-<!-- PREVIEW MODAL -->
-<div id="previewModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="glass rounded-3xl w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden" style="background: rgba(24,24,24,0.97);">
-    <div class="flex items-center justify-between px-6 py-4 border-b border-brand-gray/30">
-      <h3 class="text-lg font-black text-white flex items-center gap-2"><i data-lucide="eye" class="w-5 h-5 text-brand-blue"></i> <span id="previewTitle">Quote Preview</span></h3>
-      <div class="flex items-center gap-3">
-        <button type="button" onclick="downloadCurrentPreview()" class="bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-bold text-sm px-5 py-2 rounded-full transition-all duration-300 flex items-center gap-2">
+<!-- Phone-only bar: running total + jump to the summary -->
+<div id="mobileBar" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-brand-dark/95 backdrop-blur-xl border-t border-brand-gray/30 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-4">
+  <div>
+    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Total</p>
+    <p id="barTotal" class="text-2xl font-black text-brand-blue leading-none">$0.00</p>
+  </div>
+  <button type="button" data-action="scrollSummary" class="btn-solid !w-auto px-6">Summary &amp; PDFs</button>
+</div>
+
+<!-- Preview modal (full screen on phones) -->
+<div id="previewModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center sm:p-4">
+  <div class="bg-[#181818]/95 border border-brand-gray/30 w-full h-dvh sm:h-[90vh] sm:max-w-4xl sm:rounded-3xl flex flex-col overflow-hidden">
+    <div class="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-brand-gray/30 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:pt-4">
+      <h3 class="text-base sm:text-lg font-black text-white flex items-center gap-2 min-w-0">
+        <i data-lucide="eye" class="card-icon"></i><span id="previewTitle" class="truncate">Quote Preview</span>
+      </h3>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="previewOpen" target="_blank" rel="noopener" class="btn-ghost" aria-label="Open PDF in a new tab">
+          <i data-lucide="external-link" class="w-4 h-4"></i><span class="hidden sm:inline">Open</span>
+        </a>
+        <button type="button" data-action="downloadPreview" class="bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-bold text-sm px-4 sm:px-5 py-2 rounded-full transition-all duration-300 flex items-center gap-2">
           <i data-lucide="file-down" class="w-4 h-4"></i> Download
         </button>
-        <button type="button" onclick="closePreview()" class="text-slate-400 hover:text-white p-2" aria-label="Close preview">
+        <button type="button" data-action="closePreview" class="text-slate-400 hover:text-white p-2" aria-label="Close preview">
           <i data-lucide="x" class="w-6 h-6"></i>
         </button>
       </div>
     </div>
-    <iframe id="previewFrame" class="flex-1 w-full bg-slate-700" title="PDF quote preview"></iframe>
+    <iframe id="previewFrame" class="flex-1 w-full bg-slate-700" title="PDF preview"></iframe>
   </div>
 </div>
 
-<script>
-lucide.createIcons();
-
-// ---------- BUSINESS + AGREEMENT SETTINGS (edit here) ----------
-const BUSINESS = {
-  name: 'Braxton Media Co',
-  owner: 'Braxton Warrington',
-  email: 'brax.warr@gmail.com',
-  phone: '(308) 216-2441',
-  web: 'braxtonmediaco.com',
-  instagram: 'instagram.com/braxtonmediaco',
-  payment: 'Venmo (@braxtonmediaco), cash or check'
-};
-const TRAVEL_RATE = 0.5; // $ per round-trip mile over 30
-const TERMS = {
-  lateDays: 7,
-  lateFee: 25,
-  rescheduleNoticeDays: 7,
-  freeCancelDays: 14,
-  lateCancelPct: 50,
-  galleryDays: 60,
-  revisionRounds: 1,
-  revisionWindowDays: 5,
-  revisionRate: 50
-};
-
-// ---------- PRICING DATA ----------
-const PHOTO_CATEGORIES = {
-  "Portrait Session": { basic: 150, standard: 250, premium: 400 },
-  "Family / Senior Session": { basic: 200, standard: 300, premium: 450 },
-  "Real Estate": { basic: 175, standard: 275, premium: 400 },
-  "Sports / Events": { basic: 150, standard: 200, premium: 300 },
-  "Wedding Photography": { basic: 1200, standard: 1800, premium: 2500 }
-};
-const VIDEO_CATEGORIES = {
-  "Event Video": { basic: 300, standard: 500, premium: 800 },
-  "Wedding Video": { basic: 1500, standard: 2200, premium: 3200 },
-  "Promotional / Brand Video": { basic: 400, standard: 700, premium: 1100 },
-  "Real Estate Video": { basic: 250, standard: 400, premium: 600 }
-};
-const TIER_DETAILS = {
-  basic: { label: "Basic", desc: "Core coverage, standard turnaround" },
-  standard: { label: "Standard", desc: "Extended coverage, priority edit" },
-  premium: { label: "Premium", desc: "Full coverage, fastest turnaround" }
-};
-const ADDONS = [
-  { id: "drone", label: "Drone Footage", price: 50 },
-  { id: "secondShooter", label: "Second Shooter", price: 200 },
-  { id: "rush", label: "Rush Delivery (48hr)", price: 150 },
-  { id: "extraHour", label: "Extra Hour of Coverage", price: 100, qty: true },
-  { id: "extraPhotos", label: "Additional Edited Photos (25)", price: 75, qty: true },
-  { id: "rawFiles", label: "Raw Files / Footage", price: 100 },
-  { id: "prints", label: "Printed Photo Package", price: 120 }
-];
-
-// ---------- STATE ----------
-let state = {
-  types: new Set(),
-  photoCategory: null,
-  photoTier: null,
-  videoCategory: null,
-  videoTier: null,
-  addons: {},
-  customItems: []
-};
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, ch => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[ch]));
-}
-
-// ---------- SERVICE TYPE TOGGLE ----------
-document.querySelectorAll('.type-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const type = btn.dataset.type;
-    if (state.types.has(type)) {
-      state.types.delete(type);
-      btn.classList.remove('selected');
-      btn.style.borderColor = '';
-      btn.style.background = '';
-      btn.style.color = '';
-    } else {
-      state.types.add(type);
-      btn.classList.add('selected');
-      btn.style.borderColor = '#2A2EE5';
-      btn.style.background = 'rgba(42,46,229,0.15)';
-      btn.style.color = '#fff';
-    }
-    document.getElementById('photoSection').classList.toggle('hidden', !state.types.has('photo'));
-    document.getElementById('videoSection').classList.toggle('hidden', !state.types.has('video'));
-    recalc();
-  });
-});
-
-// ---------- BUILD CATEGORY SELECTS ----------
-function buildCategorySelect(selectEl, categories, onChange) {
-  selectEl.innerHTML = '<option value="">Choose a category...</option>' +
-    Object.keys(categories).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-  selectEl.addEventListener('change', onChange);
-}
-buildCategorySelect(document.getElementById('photoCategory'), PHOTO_CATEGORIES, e => {
-  state.photoCategory = e.target.value || null;
-  state.photoTier = null;
-  renderPackageCards('photoPackages', PHOTO_CATEGORIES[state.photoCategory], 'photo');
-  recalc();
-});
-buildCategorySelect(document.getElementById('videoCategory'), VIDEO_CATEGORIES, e => {
-  state.videoCategory = e.target.value || null;
-  state.videoTier = null;
-  renderPackageCards('videoPackages', VIDEO_CATEGORIES[state.videoCategory], 'video');
-  recalc();
-});
-
-function renderPackageCards(containerId, tiers, kind) {
-  const container = document.getElementById(containerId);
-  if (!tiers) { container.innerHTML = ''; return; }
-  container.innerHTML = Object.entries(tiers).map(([tierKey, price]) => `
-    <div class="pkg-card border border-brand-gray/40 rounded-2xl p-5" data-kind="${kind}" data-tier="${tierKey}">
-      <h4 class="font-black text-white text-lg">${TIER_DETAILS[tierKey].label}</h4>
-      <p class="text-slate-500 text-xs mb-3">${TIER_DETAILS[tierKey].desc}</p>
-      <p class="text-brand-blue font-black text-2xl">$${price.toLocaleString()}</p>
-    </div>`).join('');
-  container.querySelectorAll('.pkg-card').forEach(card => {
-    card.addEventListener('click', () => {
-      container.querySelectorAll('.pkg-card').forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      if (kind === 'photo') state.photoTier = card.dataset.tier;
-      else state.videoTier = card.dataset.tier;
-      recalc();
-    });
-  });
-}
-
-// ---------- ADD-ONS ----------
-const addonsListEl = document.getElementById('addonsList');
-addonsListEl.innerHTML = ADDONS.map(a => `
-  <div class="addon-row flex items-center justify-between border border-brand-gray/40 rounded-xl px-4 py-3" data-id="${a.id}">
-    <div class="flex items-center gap-3">
-      <input type="checkbox" id="chk-${a.id}" class="w-5 h-5 accent-brand-blue">
-      <label for="chk-${a.id}" class="font-bold text-white cursor-pointer">${a.label}</label>
-    </div>
-    <div class="flex items-center gap-3">
-      ${a.qty ? `<input type="number" min="1" value="1" id="qty-${a.id}" class="w-16 bg-brand-dark border border-brand-gray/40 rounded-lg px-2 py-1 text-white text-sm hidden">` : ''}
-      <span class="text-brand-blue font-bold text-sm">$${a.price}${a.qty ? ' ea' : ''}</span>
-    </div>
-  </div>`).join('');
-
-ADDONS.forEach(a => {
-  const chk = document.getElementById(`chk-${a.id}`);
-  const row = addonsListEl.querySelector(`[data-id="${a.id}"]`);
-  const qtyInput = a.qty ? document.getElementById(`qty-${a.id}`) : null;
-  chk.addEventListener('change', () => {
-    row.classList.toggle('selected', chk.checked);
-    if (qtyInput) qtyInput.classList.toggle('hidden', !chk.checked);
-    state.addons[a.id] = chk.checked ? Math.max(1, parseInt(qtyInput?.value || 1, 10) || 1) : 0;
-    recalc();
-  });
-  if (qtyInput) qtyInput.addEventListener('input', () => {
-    state.addons[a.id] = chk.checked ? Math.max(1, parseInt(qtyInput.value || 1, 10) || 1) : 0;
-    recalc();
-  });
-});
-
-// ---------- CUSTOM ITEMS ----------
-function addCustomItem() {
-  const label = document.getElementById('customLabel').value.trim();
-  const price = parseFloat(document.getElementById('customPrice').value);
-  if (!label || isNaN(price) || price < 0) return;
-  state.customItems.push({ label, price });
-  document.getElementById('customLabel').value = '';
-  document.getElementById('customPrice').value = '';
-  renderCustomItems();
-  recalc();
-}
-function removeCustomItem(idx) {
-  state.customItems.splice(idx, 1);
-  renderCustomItems();
-  recalc();
-}
-function renderCustomItems() {
-  const el = document.getElementById('customItemsList');
-  el.innerHTML = state.customItems.map((item, i) => `
-    <div class="flex items-center justify-between bg-brand-dark border border-brand-gray/30 rounded-xl px-4 py-2">
-      <span class="text-slate-300 text-sm">${escapeHtml(item.label)}</span>
-      <div class="flex items-center gap-3">
-        <span class="text-brand-blue font-bold text-sm">$${item.price.toLocaleString()}</span>
-        <button type="button" onclick="removeCustomItem(${i})" class="text-slate-500 hover:text-red-400" aria-label="Remove item"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-    </div>`).join('');
-  lucide.createIcons();
-}
-
-// ---------- TRAVEL / DISCOUNT / TAX LISTENERS ----------
-['travelMiles', 'discountFlat', 'taxPercent', 'videoCount', 'extraVideoPct', 'retainerPct'].forEach(id => {
-  document.getElementById(id).addEventListener('input', recalc);
-});
-
-// ---------- CALCULATE + RENDER SUMMARY ----------
-function getVideoExtras() {
-  const count = Math.max(1, parseInt(document.getElementById('videoCount').value, 10) || 1);
-  const pct = Math.min(Math.max(parseFloat(document.getElementById('extraVideoPct').value) || 0, 0), 100);
-  const base = (state.videoCategory && state.videoTier) ? VIDEO_CATEGORIES[state.videoCategory][state.videoTier] : 0;
-  const each = Math.round(base * pct) / 100;
-  return { count, extra: count - 1, pct, base, each };
-}
-
-function getLineItems() {
-  const lines = [];
-  if (state.photoCategory && state.photoTier) {
-    lines.push({
-      label: `Photography — ${state.photoCategory} (${TIER_DETAILS[state.photoTier].label})`,
-      price: PHOTO_CATEGORIES[state.photoCategory][state.photoTier]
-    });
-  }
-  if (state.videoCategory && state.videoTier) {
-    lines.push({
-      label: `Videography — ${state.videoCategory} (${TIER_DETAILS[state.videoTier].label})`,
-      price: VIDEO_CATEGORIES[state.videoCategory][state.videoTier]
-    });
-    const v = getVideoExtras();
-    if (v.extra > 0) {
-      lines.push({
-        label: `Additional videos x${v.extra} (${v.pct}% of package, $${v.each.toLocaleString(undefined, { minimumFractionDigits: 2 })} each)`,
-        price: Math.round(v.each * v.extra * 100) / 100
-      });
-    }
-  }
-  ADDONS.forEach(a => {
-    const qty = state.addons[a.id] || 0;
-    if (qty > 0) lines.push({ label: a.qty ? `${a.label} x${qty}` : a.label, price: a.price * qty });
-  });
-  state.customItems.forEach(item => lines.push({ label: item.label, price: item.price }));
-  return lines;
-}
-
-function recalc() {
-  const lines = getLineItems();
-  const subtotal = lines.reduce((sum, l) => sum + l.price, 0);
-  const miles = Math.max(0, parseFloat(document.getElementById('travelMiles').value) || 0);
-  const travel = miles * TRAVEL_RATE;
-  const discount = Math.max(0, parseFloat(document.getElementById('discountFlat').value) || 0);
-  const taxPct = Math.max(0, parseFloat(document.getElementById('taxPercent').value) || 0);
-  const taxable = Math.max(subtotal + travel - discount, 0);
-  const tax = taxable * (taxPct / 100);
-  const total = taxable + tax;
-
-  const summaryEl = document.getElementById('summaryLines');
-  summaryEl.innerHTML = lines.length ? lines.map(l => `
-    <div class="flex justify-between text-slate-300 gap-2">
-      <span>${escapeHtml(l.label)}</span><span class="font-bold shrink-0">$${l.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-    </div>`).join('') : '<p class="text-slate-500 italic">Select a package to begin...</p>';
-
-  document.getElementById('sumSubtotal').textContent = `$${subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
-  document.getElementById('sumTravel').textContent = `$${travel.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
-  document.getElementById('sumDiscount').textContent = `-$${discount.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
-  document.getElementById('sumTax').textContent = `$${tax.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
-  document.getElementById('sumTotal').textContent = `$${total.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
-
-  const retainerPct = Math.min(Math.max(parseFloat(document.getElementById('retainerPct').value) || 0, 0), 100);
-  const retainer = Math.round(total * retainerPct) / 100;
-  const balance = Math.round((total - retainer) * 100) / 100;
-  document.getElementById('sumRetainer').textContent = `$${retainer.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
-  document.getElementById('sumBalance').textContent = `$${balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
-
-  const vx = getVideoExtras();
-  document.getElementById('extraVideoHint').textContent = (state.videoCategory && state.videoTier)
-    ? `Each additional video: $${vx.each.toLocaleString(undefined, { minimumFractionDigits: 2 })}`
-    : 'Select a video package to see the per-video rate.';
-
-  window._quoteCalc = { lines, subtotal, travel, discount, tax, total, miles, taxPct, retainer, balance, retainerPct };
-}
-recalc();
-
-// ---------- SHARED PDF HELPERS ----------
-const money = n => `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const fmtDate = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
-const fmtTime = t => {
-  if (!t) return '';
-  const [h, m] = t.split(':').map(Number);
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
-};
-
-function makeDocRef(prefix, clientName) {
-  const initials = ((clientName || '').match(/[A-Za-z]+/g) || ['X']).map(w => w[0].toUpperCase()).join('').slice(0, 3);
-  const now = new Date();
-  const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-  return `${prefix}-${ymd}-${initials}`;
-}
-
-function loadImageAsDataURL(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        const scale = 4;
-        canvas.width = (img.naturalWidth || 400) * scale;
-        canvas.height = (img.naturalHeight || 100) * scale;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/png'));
-      } catch (err) {
-        reject(err);
-      }
-    };
-    img.onerror = reject;
-    img.src = src;
-  });
-}
-
-async function loadLogoDataUrl() {
-  for (const path of ['logos/dark/Bottom Third Logo.svg', 'logos/Bottom Third Logo.svg']) {
-    try { return await loadImageAsDataURL(path); } catch (e) {}
-  }
-  return null;
-}
-
-async function drawDocHeader(doc, { docTitle, docNumber, metaLines }) {
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const margin = 50;
-  const right = pageWidth - margin;
-  const brandBlue = [42, 46, 229];
-  const darkGray = [30, 30, 34];
-  const midGray = [110, 112, 120];
-
-  doc.setFillColor(...brandBlue);
-  doc.rect(0, 0, pageWidth, 6, 'F');
-
-  const topY = 38;
-  let leftBottomY = topY;
-
-  const logoDataUrl = await loadLogoDataUrl();
-  if (logoDataUrl) {
-    const props = doc.getImageProperties(logoDataUrl);
-    const maxLogoW = 210;
-    let logoH = 38;
-    let logoW = (props.width / props.height) * logoH;
-    if (logoW > maxLogoW) {
-      logoW = maxLogoW;
-      logoH = (props.height / props.width) * logoW;
-    }
-    doc.addImage(logoDataUrl, 'PNG', margin, topY, logoW, logoH);
-    leftBottomY = topY + logoH + 14;
-  } else {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(20);
-    doc.setTextColor(...darkGray);
-    doc.text('BRAXTON MEDIA CO', margin, topY + 18);
-    leftBottomY = topY + 32;
-  }
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9.5);
-  doc.setTextColor(...midGray);
-  doc.text('Photography & Videography  |  Kearney, NE', margin, leftBottomY);
-
-  let rightY = topY + 14;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.setTextColor(...brandBlue);
-  doc.text(docTitle, right, rightY, { align: 'right' });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9.5);
-  doc.setTextColor(...midGray);
-  rightY += 15;
-  doc.text(docNumber, right, rightY, { align: 'right' });
-  metaLines.forEach(line => {
-    rightY += 13;
-    doc.text(line, right, rightY, { align: 'right' });
-  });
-
-  const dividerY = Math.max(leftBottomY, rightY) + 16;
-  doc.setDrawColor(...brandBlue);
-  doc.setLineWidth(1.5);
-  doc.line(margin, dividerY, right, dividerY);
-
-  return dividerY + 24;
-}
-
-// ---------- QUOTE PDF GENERATION ----------
-function quoteReady() {
-  const calc = window._quoteCalc;
-  if (!calc || !calc.lines.length) {
-    alert('Select at least one package or line item first so the quote has items to display.');
-    return false;
-  }
-  return true;
-}
-
-async function buildPDF() {
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ unit: 'pt', format: 'letter' });
-  const calc = window._quoteCalc;
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 50;
-  const right = pageWidth - margin;
-  const contentW = pageWidth - margin * 2;
-  const bottomLimit = pageHeight - 75;
-
-  const brandBlue = [42, 46, 229];
-  const darkGray = [35, 35, 40];
-  const bodyGray = [65, 68, 75];
-  const midGray = [115, 118, 126];
-  const softFill = [245, 246, 252];
-  const ruleColor = [220, 222, 235];
-
-  const val = id => document.getElementById(id).value.trim();
-  const clientName = val('clientName');
-  const clientCompany = val('clientCompany');
-  const clientEmail = val('clientEmail');
-  const clientPhone = val('clientPhone');
-  const eventDate = val('eventDate');
-  const eventLocation = val('eventLocation');
-  const quoteNotes = val('quoteNotes');
-
-  const now = new Date();
-  const validUntil = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-  const todayStr = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-  const validStr = validUntil.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-  const quoteNo = makeDocRef('QTE', clientName);
-
-  let y = await drawDocHeader(doc, {
-    docTitle: 'PROJECT QUOTE',
-    docNumber: `Quote No. ${quoteNo}`,
-    metaLines: [`Issued: ${todayStr}`, `Valid Through: ${validStr}`]
-  });
-
-  const ensure = need => {
-    if (y + need > bottomLimit) {
-      doc.addPage();
-      y = 55;
-    }
-  };
-
-  const colGap = 24;
-  const colW = (contentW - colGap) / 2;
-  const rightColX = margin + colW + colGap;
-
-  const clientLines = [clientName || 'Valued Client'];
-  if (clientCompany) clientLines.push(clientCompany);
-  if (clientEmail) clientLines.push(clientEmail);
-  if (clientPhone) clientLines.push(clientPhone);
-
-  const projectLines = [];
-  if (eventDate) projectLines.push(`Shoot Date: ${fmtDate(eventDate)}`);
-  if (eventLocation) projectLines.push(`Location: ${eventLocation}`);
-  const selectedTypes = [];
-  if (state.photoCategory && state.photoTier) selectedTypes.push('Photography');
-  if (state.videoCategory && state.videoTier) selectedTypes.push('Videography');
-  if (selectedTypes.length) projectLines.push(`Scope: ${selectedTypes.join(' & ')}`);
-  if (!projectLines.length) projectLines.push('Date & Location: To Be Confirmed');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(...brandBlue);
-  doc.text('PREPARED FOR', margin, y);
-  doc.text('PROJECT DETAILS', rightColX, y);
-  y += 15;
-
-  let leftY = y;
-  clientLines.forEach((line, idx) => {
-    doc.setFont('helvetica', idx === 0 ? 'bold' : 'normal');
-    doc.setFontSize(idx === 0 ? 11 : 10);
-    doc.setTextColor(...(idx === 0 ? darkGray : bodyGray));
-    const wrapped = doc.splitTextToSize(line, colW);
-    wrapped.forEach(w => { doc.text(w, margin, leftY); leftY += 14; });
-  });
-
-  let rightY = y;
-  projectLines.forEach(line => {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.setTextColor(...bodyGray);
-    const wrapped = doc.splitTextToSize(line, colW);
-    wrapped.forEach(w => { doc.text(w, rightColX, rightY); rightY += 14; });
-  });
-
-  y = Math.max(leftY, rightY) + 18;
-
-  ensure(45);
-  doc.setFillColor(...softFill);
-  doc.roundedRect(margin, y - 13, contentW, 24, 4, 4, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(...darkGray);
-  doc.text('SERVICE / DESCRIPTION', margin + 10, y + 2);
-  doc.text('AMOUNT', right - 10, y + 2, { align: 'right' });
-  y += 26;
-
-  const descMaxW = contentW - 115;
-  calc.lines.forEach((l, idx) => {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    const wrapped = doc.splitTextToSize(l.label, descMaxW);
-    const rowH = wrapped.length * 14 + 10;
-    ensure(rowH);
-
-    if (idx % 2 === 1) {
-      doc.setFillColor(250, 250, 253);
-      doc.rect(margin, y - 11, contentW, rowH, 'F');
-    }
-
-    doc.setTextColor(...darkGray);
-    wrapped.forEach((ln, i) => doc.text(ln, margin + 10, y + i * 14));
-    doc.setFont('helvetica', 'bold');
-    doc.text(money(l.price), right - 10, y, { align: 'right' });
-
-    y += rowH;
-  });
-
-  y += 4;
-  doc.setDrawColor(...ruleColor);
-  doc.setLineWidth(1);
-  doc.line(margin, y, right, y);
-  y += 20;
-
-  const summaryRows = [['Subtotal', calc.subtotal]];
-  if (calc.miles > 0) summaryRows.push([`Travel (${calc.miles} mi @ $${TRAVEL_RATE.toFixed(2)})`, calc.travel]);
-  if (calc.discount > 0) summaryRows.push(['Discount', -calc.discount]);
-  if (calc.taxPct > 0) summaryRows.push([`Tax (${calc.taxPct}%)`, calc.tax]);
-
-  const totalsBlockH = summaryRows.length * 18 + (calc.retainerPct > 0 ? 64 : 40);
-  ensure(totalsBlockH);
-
-  const labelX = right - 190;
-  summaryRows.forEach(([label, valNum]) => {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.setTextColor(...midGray);
-    doc.text(label, labelX, y);
-    doc.setTextColor(...darkGray);
-    doc.text(money(valNum), right - 10, y, { align: 'right' });
-    y += 18;
-  });
-
-  y += 4;
-  doc.setFillColor(...softFill);
-  doc.roundedRect(labelX - 12, y - 14, right - labelX + 12, 28, 5, 5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
-  doc.setTextColor(...brandBlue);
-  doc.text('ESTIMATED TOTAL', labelX, y + 4);
-  doc.text(money(calc.total), right - 10, y + 4, { align: 'right' });
-  y += 26;
-
-  if (calc.retainerPct > 0 && calc.total > 0) {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    doc.setTextColor(...midGray);
-    doc.text(`Retainer to reserve date (${calc.retainerPct}%):`, labelX, y);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(...darkGray);
-    doc.text(money(calc.retainer), right - 10, y, { align: 'right' });
-    y += 18;
-  }
-
-  if (quoteNotes) {
-    y += 12;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    const splitNotes = doc.splitTextToSize(quoteNotes, contentW - 20);
-    const boxH = splitNotes.length * 13 + 30;
-    ensure(boxH);
-
-    doc.setFillColor(249, 250, 252);
-    doc.setDrawColor(...ruleColor);
-    doc.setLineWidth(0.75);
-    doc.roundedRect(margin, y, contentW, boxH, 6, 6, 'FD');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(...brandBlue);
-    doc.text('PROJECT NOTES', margin + 12, y + 16);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    doc.setTextColor(...bodyGray);
-    splitNotes.forEach((ln, idx) => doc.text(ln, margin + 12, y + 31 + idx * 13));
-    y += boxH + 10;
-  }
-
-  const nextSteps = [
-    `1. Reply to ${BUSINESS.email} or call ${BUSINESS.phone} with any questions or changes.`,
-    `2. Once approved, a signed agreement and ${calc.retainerPct}% retainer reserve your shoot date.`,
-    `3. Accepted payment methods: ${BUSINESS.payment}.`
-  ];
-  ensure(28 + nextSteps.length * 12);
-  y += 10;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(...darkGray);
-  doc.text('NEXT STEPS', margin, y);
-  y += 14;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(...midGray);
-  nextSteps.forEach(ln => {
-    const wrapped = doc.splitTextToSize(ln, contentW);
-    wrapped.forEach(w => { doc.text(w, margin, y); y += 12; });
-  });
-
-  const pageCount = doc.internal.getNumberOfPages();
-  for (let i = 1; i <= pageCount; i++) {
-    doc.setPage(i);
-    doc.setDrawColor(...ruleColor);
-    doc.setLineWidth(0.5);
-    doc.line(margin, pageHeight - 54, right, pageHeight - 54);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(145, 148, 156);
-    doc.text(`${BUSINESS.name}  |  ${BUSINESS.email}  |  ${BUSINESS.phone}  |  ${BUSINESS.web}`, margin, pageHeight - 38);
-    doc.text(`${quoteNo}  |  Page ${i} of ${pageCount}`, right, pageHeight - 38, { align: 'right' });
-  }
-
-  return doc;
-}
-
-// ---------- SIGNABLE AGREEMENT ----------
-function buildTerms(ctx) {
-  const T = TERMS;
-  return [
-    { title: 'Parties and Services', body:
-      `${BUSINESS.name}, owned by ${BUSINESS.owner} ("Photographer"), is an independent contractor and will provide the services listed in this Agreement to ${ctx.clientLabel} ("Client"). Anything not listed, such as extra edited cuts, extra coverage time, raw files or prints, is quoted separately.` },
-    { title: 'Booking and Payment', body:
-      `The date is held only after Client signs this Agreement and pays the retainer, which is non-refundable and credited to the total. The balance is due as shown in the Payment Schedule. Payments more than ${T.lateDays} days late carry a $${T.lateFee} fee, and delivery may be held until paid in full. Round-trip miles beyond 30 are billed at $${TRAVEL_RATE.toFixed(2)} per mile.` },
-    { title: 'Cancellation and Rescheduling', body:
-      `Client may reschedule once at no charge with ${T.rescheduleNoticeDays} days of notice, and the retainer carries over to the new date. Cancelling ${T.freeCancelDays} or more days before the shoot forfeits the retainer only. Cancelling later, or not showing up, owes ${T.lateCancelPct}% of the total. If Photographer must cancel, he will offer a new date or refund all payments, including the retainer.` },
-    { title: 'Weather and Events Beyond Control', body:
-      'Outdoor shoots may be shortened or moved for unsafe weather. Drone flights follow FAA and venue rules and may be skipped for wind, weather or airspace limits, in which case any drone fee is refunded. Neither party is liable for delays caused by events outside its control.' },
-    { title: 'Delivery and Revisions', body:
-      `Finished files are delivered by online gallery link within ${ctx.turnaround} days of the shoot and stay available for ${T.galleryDays} days, so Client should download and back them up.` +
-      (ctx.hasVideo ? ` Each video includes ${T.revisionRounds} round${T.revisionRounds === 1 ? '' : 's'} of minor edits requested within ${T.revisionWindowDays} days of delivery. Further changes are billed at $${T.revisionRate} per hour.` : '') },
-    { title: 'Ownership and License', body:
-      `Photographer owns the copyright in all photos and video. After payment in full, Client receives a license to print, share and post the delivered files for ${ctx.licenseText}. Client may not resell the files or license them to others. ${ctx.rawText}` },
-    { title: 'Portfolio Use', portfolio: true, body:
-      'Photographer may show selected work in his portfolio, website and social media. Client marks one choice below.' },
-    { title: 'Client Materials and Music', body:
-      'Client is responsible for licensing any music, logos or footage Client supplies and will cover claims arising from them. Photographer will tell Client which music, if any, he has licensed and for what uses.' },
-    { title: 'Client Responsibilities', body:
-      'Client will provide accurate details, access to the location, and any permits or permission it needs. Photographer is not responsible for missed moments caused by late schedule changes, limited access or uncooperative guests. If minors are photographed, Client confirms a parent or guardian agrees.' },
-    { title: 'Illness, Equipment and Liability', body:
-      'If Photographer cannot perform because of illness, emergency or equipment failure, he will arrange a replacement of similar skill or a new date, and if neither works all payments are refunded. Photographer\'s total liability is limited to the amount Client has paid. Each party covers claims caused by its own acts, and Client covers claims caused by materials it supplies or use beyond the license above.' },
-    { title: 'General', body:
-      'This Agreement is the entire agreement and can be changed only in writing signed by both parties. If any part is unenforceable, the rest still applies. Nebraska law governs, disputes go to the courts of Buffalo County, Nebraska, and electronic signatures count as originals.' }
-  ];
-}
-
-function agreementReady() {
-  const calc = window._quoteCalc;
-  if (!document.getElementById('clientName').value.trim()) {
-    alert('Add the client name first so it can go on the agreement.');
-    return false;
-  }
-  if (!calc || !calc.lines.length) {
-    alert('Select at least one package or line item first so the agreement shows what the client is paying for.');
-    return false;
-  }
-  return true;
-}
-
-async function buildAgreementPDF() {
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ unit: 'pt', format: 'letter' });
-  const calc = window._quoteCalc;
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 50;
-  const contentW = pageWidth - margin * 2;
-  const bottom = pageHeight - 70;
-  const right = pageWidth - margin;
-
-  const blue = [42, 46, 229], dark = [40, 40, 40], mid = [110, 110, 110], bodyC = [70, 70, 70], rule = [215, 217, 235];
-  const ensure = need => { if (y + need > bottom) { doc.addPage(); y = 55; } };
-  const val = id => document.getElementById(id).value.trim();
-
-  const clientName = val('clientName');
-  const company = val('clientCompany');
-  const clientEmail = val('clientEmail');
-  const clientPhone = val('clientPhone');
-  const eventDate = val('eventDate');
-  const eventLocation = val('eventLocation');
-  const startTime = val('startTime');
-  const endTime = val('endTime');
-  const turnaround = Math.max(1, parseInt(val('turnaroundDays'), 10) || 14);
-  const specialRequests = val('specialRequests');
-  const balanceDue = val('balanceDue');
-  const commercial = val('usageLicense') === 'commercial';
-  const rawIncluded = (state.addons.rawFiles || 0) > 0;
-  const hasVideo = !!(state.videoCategory && state.videoTier);
-  const hasPhoto = !!(state.photoCategory && state.photoTier);
-  const vx = getVideoExtras();
-
-  const agreementNo = makeDocRef('BMC', clientName);
-  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-
-  let y = await drawDocHeader(doc, {
-    docTitle: 'SERVICE AGREEMENT',
-    docNumber: `Agreement No. ${agreementNo}`,
-    metaLines: [`Date: ${today}`]
-  });
-
-  const section = title => {
-    ensure(50);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...blue);
-    doc.text(title, margin, y);
-    y += 6;
-    doc.setDrawColor(...rule); doc.setLineWidth(0.75); doc.line(margin, y, right, y);
-    y += 16;
-  };
-  const drawLines = (lines, x, yy, lh) => lines.forEach((ln, i) => doc.text(ln, x, yy + i * lh));
-  const kvRow = (l1, v1, l2, v2) => {
-    const full = l2 === undefined;
-    const colW = contentW / 2, lw = 84, lh = 12;
-    const lines1 = doc.splitTextToSize(v1 || '-', (full ? contentW : colW - 12) - lw);
-    const lines2 = full ? [] : doc.splitTextToSize(v2 || '-', colW - 12 - lw);
-    const n = Math.max(lines1.length, lines2.length, 1);
-    ensure(n * lh + 6);
-    doc.setFontSize(9);
-    doc.setFont('helvetica', 'bold'); doc.setTextColor(...dark); doc.text(l1, margin, y);
-    doc.setFont('helvetica', 'normal'); doc.setTextColor(...bodyC); drawLines(lines1, margin + lw, y, lh);
-    if (!full) {
-      doc.setFont('helvetica', 'bold'); doc.setTextColor(...dark); doc.text(l2, margin + colW, y);
-      doc.setFont('helvetica', 'normal'); doc.setTextColor(...bodyC); drawLines(lines2, margin + colW + lw, y, lh);
-    }
-    y += n * lh + 5;
-  };
-  const para = (text, opts = {}) => {
-    const size = opts.size || 9, lh = size * 1.4;
-    doc.setFont('helvetica', opts.bold ? 'bold' : 'normal'); doc.setFontSize(size);
-    doc.setTextColor(...(opts.color || bodyC));
-    doc.splitTextToSize(text, contentW).forEach(ln => { ensure(lh); doc.text(ln, margin, y); y += lh; });
-    y += (opts.gap === undefined ? 4 : opts.gap);
-  };
-
-  section('PARTIES');
-  kvRow('Photographer', `${BUSINESS.name} (${BUSINESS.owner})`, 'Client', company ? `${clientName}, ${company}` : clientName);
-  kvRow('Email', BUSINESS.email, 'Email', clientEmail);
-  kvRow('Phone', BUSINESS.phone, 'Phone', clientPhone);
-  y += 6;
-
-  section('SHOOT DETAILS');
-  const timeText = startTime && endTime ? `${fmtTime(startTime)} to ${fmtTime(endTime)}` : (startTime ? `Starts ${fmtTime(startTime)}` : '');
-  kvRow('Shoot date', fmtDate(eventDate), 'Time', timeText);
-  kvRow('Location', eventLocation);
-  const services = [];
-  if (hasPhoto) services.push(`Photography: ${state.photoCategory} (${TIER_DETAILS[state.photoTier].label})`);
-  if (hasVideo) services.push(`Videography: ${state.videoCategory} (${TIER_DETAILS[state.videoTier].label}), ${vx.count} video${vx.count === 1 ? '' : 's'}`);
-  kvRow('Services', services.join('; ') || 'See items below');
-  kvRow('Delivery', `Online gallery link within ${turnaround} days of the shoot`, 'Usage license', commercial ? 'Commercial / marketing' : 'Personal use');
-  if (specialRequests) kvRow('Special requests', specialRequests);
-  y += 6;
-
-  section('WHAT CLIENT IS PAYING FOR');
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...dark);
-  doc.text('DESCRIPTION', margin, y); doc.text('AMOUNT', right, y, { align: 'right' });
-  y += 14;
-  doc.setFontSize(10);
-  calc.lines.forEach(l => {
-    const wrapped = doc.splitTextToSize(l.label, contentW - 110);
-    ensure(wrapped.length * 13 + 6);
-    doc.setFont('helvetica', 'normal'); doc.setTextColor(60, 60, 60);
-    drawLines(wrapped, margin, y, 13);
-    doc.text(money(l.price), right, y, { align: 'right' });
-    y += wrapped.length * 13 + 4;
-  });
-  y += 2;
-  doc.setDrawColor(...rule); doc.setLineWidth(0.75); doc.line(margin, y, right, y);
-  y += 16;
-  const totalsRow = (label, value, bold) => {
-    ensure(24);
-    doc.setFont('helvetica', bold ? 'bold' : 'normal');
-    doc.setFontSize(bold ? 12 : 10);
-    doc.setTextColor(...(bold ? blue : mid));
-    doc.text(label, right - 160, y);
-    doc.text(money(value), right, y, { align: 'right' });
-    y += bold ? 22 : 15;
-  };
-  totalsRow('Subtotal', calc.subtotal, false);
-  if (calc.miles > 0) totalsRow(`Travel (${calc.miles} mi @ $${TRAVEL_RATE.toFixed(2)})`, calc.travel, false);
-  if (calc.discount > 0) totalsRow('Discount', -calc.discount, false);
-  if (calc.taxPct > 0) totalsRow(`Tax (${calc.taxPct}%)`, calc.tax, false);
-  y += 2;
-  doc.setDrawColor(...blue); doc.setLineWidth(1); doc.line(right - 160, y - 12, right, y - 12);
-  totalsRow('TOTAL', calc.total, true);
-  y += 4;
-
-  section('PAYMENT SCHEDULE');
-  kvRow('Retainer', `${money(calc.retainer)} (${calc.retainerPct}% of total), due when this Agreement is signed`);
-  kvRow('Balance', `${money(calc.balance)}, due ${balanceDue ? 'by ' + fmtDate(balanceDue) : 'on or before the shoot date'}`);
-  kvRow('Pay by', BUSINESS.payment);
-  y += 6;
-
-  section('TERMS AND CONDITIONS');
-  const terms = buildTerms({
-    clientLabel: company ? `${clientName} (${company})` : clientName,
-    turnaround, hasVideo,
-    licenseText: commercial ? 'personal and commercial or marketing use' : 'personal use',
-    rawText: rawIncluded ? 'Raw files and footage are included in this Agreement.' : 'Raw files and footage are delivered only if purchased as an add-on.'
-  });
-  terms.forEach((t, i) => {
-    if (i === terms.length - 1) {
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-      const lastLines = doc.splitTextToSize(t.body, contentW).length;
-      ensure(13 + lastLines * 12.6 + 5 + 150);
-    } else {
-      ensure(46);
-    }
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...dark);
-    doc.text(`${i + 1}. ${t.title}`, margin, y);
-    y += 13;
-    para(t.body, { gap: t.portfolio ? 2 : 5 });
-    if (t.portfolio) {
-      ensure(24);
-      doc.setDrawColor(...dark); doc.setLineWidth(0.75);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...bodyC);
-      doc.rect(margin, y - 7, 8, 8); doc.text('Granted', margin + 14, y);
-      doc.rect(margin + 80, y - 7, 8, 8); doc.text('Declined', margin + 94, y);
-      doc.text('Client initials:', margin + 180, y);
-      doc.line(margin + 250, y + 1, margin + 310, y + 1);
-      y += 18;
-    }
-  });
-
-  ensure(150);
-  y += 10;
-  section('SIGNATURES');
-  para('By signing below, Client and Photographer agree to the services, fees and terms in this Agreement.', { gap: 20 });
-  const colW = (contentW - 30) / 2;
-  const sigBlock = (x, who, printed, role) => {
-    doc.setDrawColor(...dark); doc.setLineWidth(0.75);
-    doc.line(x, y, x + colW, y);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...mid);
-    doc.text(`${who} signature`, x, y + 12);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...dark);
-    doc.text(printed, x, y + 34);
-    doc.setFontSize(8.5); doc.setTextColor(...mid);
-    doc.text(role, x, y + 46);
-    doc.line(x, y + 68, x + colW * 0.55, y + 68);
-    doc.text('Date', x, y + 80);
-  };
-  sigBlock(margin, 'Client', clientName, company || 'Client');
-  sigBlock(margin + colW + 30, 'Photographer', BUSINESS.owner, `Owner, ${BUSINESS.name}`);
-  y += 90;
-
-  const pageCount = doc.internal.getNumberOfPages();
-  for (let i = 1; i <= pageCount; i++) {
-    doc.setPage(i);
-    doc.setDrawColor(...rule);
-    doc.setLineWidth(0.5);
-    doc.line(margin, pageHeight - 54, right, pageHeight - 54);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(145, 148, 156);
-    doc.text(`${BUSINESS.name}  |  ${BUSINESS.email}  |  ${BUSINESS.phone}  |  ${BUSINESS.web}`, margin, pageHeight - 38);
-    doc.text(`${agreementNo}  |  Page ${i} of ${pageCount}`, right, pageHeight - 38, { align: 'right' });
-  }
-  return doc;
-}
-
-// ---------- PREVIEW / DOWNLOAD ----------
-let _cachedPreviewUrl = null;
-let _previewKind = 'quote';
-
-async function buildByKind(kind) {
-  return kind === 'agreement' ? await buildAgreementPDF() : await buildPDF();
-}
-
-async function openPreview(kind) {
-  if (kind === 'agreement' && !agreementReady()) return;
-  if (kind === 'quote' && !quoteReady()) return;
-  _previewKind = kind;
-  const doc = await buildByKind(kind);
-  if (_cachedPreviewUrl) URL.revokeObjectURL(_cachedPreviewUrl);
-  _cachedPreviewUrl = doc.output('bloburl');
-  document.getElementById('previewTitle').textContent = kind === 'agreement' ? 'Agreement Preview' : 'Quote Preview';
-  document.getElementById('previewFrame').src = _cachedPreviewUrl;
-  document.getElementById('previewModal').classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
-}
-
-function closePreview() {
-  document.getElementById('previewModal').classList.add('hidden');
-  document.getElementById('previewFrame').src = '';
-  if (_cachedPreviewUrl) {
-    URL.revokeObjectURL(_cachedPreviewUrl);
-    _cachedPreviewUrl = null;
-  }
-  document.body.style.overflow = '';
-}
-
-async function downloadDoc(kind) {
-  if (kind === 'agreement' && !agreementReady()) return;
-  if (kind === 'quote' && !quoteReady()) return;
-  const doc = await buildByKind(kind);
-  const clientName = document.getElementById('clientName').value.trim() || 'Client';
-  const fileClient = clientName.replace(/[^a-z0-9]/gi, '_');
-  doc.save(`BraxtonMediaCo_${kind === 'agreement' ? 'Agreement' : 'Quote'}_${fileClient}.pdf`);
-}
-
-function previewPDF() { return openPreview('quote'); }
-function downloadPDF() { return downloadDoc('quote'); }
-function previewAgreement() { return openPreview('agreement'); }
-function downloadAgreement() { return downloadDoc('agreement'); }
-function downloadCurrentPreview() { return downloadDoc(_previewKind); }
-
-document.getElementById('previewModal').addEventListener('click', e => {
-  if (e.target.id === 'previewModal') closePreview();
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closePreview();
-});
-
-// ---------- RESET ----------
-function resetAll() {
-  if (!confirm('Reset the entire quote?')) return;
-  if (_cachedPreviewUrl) {
-    URL.revokeObjectURL(_cachedPreviewUrl);
-    _cachedPreviewUrl = null;
-  }
-  document.querySelectorAll('input[type=text], input[type=email], input[type=tel], input[type=date], input[type=time], textarea').forEach(el => { el.value = ''; });
-  document.getElementById('travelMiles').value = 0;
-  document.getElementById('discountFlat').value = 0;
-  document.getElementById('taxPercent').value = 0;
-  document.getElementById('videoCount').value = 1;
-  document.getElementById('extraVideoPct').value = 50;
-  document.getElementById('retainerPct').value = 50;
-  document.getElementById('turnaroundDays').value = 14;
-  document.getElementById('usageLicense').value = 'personal';
-  document.querySelectorAll('.type-btn').forEach(b => {
-    b.classList.remove('selected');
-    b.style.borderColor = '';
-    b.style.background = '';
-    b.style.color = '';
-  });
-  document.getElementById('photoSection').classList.add('hidden');
-  document.getElementById('videoSection').classList.add('hidden');
-  document.getElementById('photoCategory').value = '';
-  document.getElementById('videoCategory').value = '';
-  document.getElementById('photoPackages').innerHTML = '';
-  document.getElementById('videoPackages').innerHTML = '';
-  document.querySelectorAll('.addon-row').forEach(r => r.classList.remove('selected'));
-  document.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = false; });
-  document.querySelectorAll('[id^=qty-]').forEach(q => { q.value = 1; q.classList.add('hidden'); });
-  state = { types: new Set(), photoCategory: null, photoTier: null, videoCategory: null, videoTier: null, addons: {}, customItems: [] };
-  renderCustomItems();
-  recalc();
-}
-</script>
+<script src="quote.js"></script>
 </body>
 </html>
-```[cite: 1]
