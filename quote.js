@@ -88,6 +88,7 @@ const escapeHtml = str => String(str).replace(/[&<>"']/g, ch => (
 const money = n => `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const whole = n => `$${n.toLocaleString('en-US')}`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const roundCents = n => Math.round((n + Number.EPSILON) * 100) / 100;
 
 const LONG_DATE = { year: 'numeric', month: 'long', day: 'numeric' };
 const fmtDate = iso => iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', LONG_DATE) : '';
@@ -136,7 +137,7 @@ function getVideoExtras() {
   const count = num('videoCount', { min: 1, fallback: 1, int: true });
   const pct = num('extraVideoPct', { min: 0, max: 100 });
   const base = video ? video.price : 0;
-  return { count, extra: count - 1, pct, each: Math.round(base * pct) / 100 };
+  return { count, extra: count - 1, pct, each: roundCents(base * (pct / 100)) };
 }
 
 function getLineItems() {
@@ -153,7 +154,7 @@ function getLineItems() {
     if (v.extra > 0) {
       lines.push({
         label: `Additional videos x${v.extra} (${v.pct}% of package, ${money(v.each)} each)`,
-        price: Math.round(v.each * v.extra * 100) / 100
+        price: roundCents(v.each * v.extra)
       });
     }
   }
@@ -161,23 +162,23 @@ function getLineItems() {
     const qty = state.addons[a.id] || 0;
     if (qty > 0) lines.push({ label: a.qty ? `${a.label} x${qty}` : a.label, price: a.price * qty });
   });
-  state.customItems.forEach(item => lines.push({ ...item }));
+  state.customItems.forEach(item => lines.push({ ...item, price: roundCents(item.price) }));
   return lines;
 }
 
 function computeQuote() {
   const lines = getLineItems();
-  const subtotal = lines.reduce((sum, l) => sum + l.price, 0);
+  const subtotal = roundCents(lines.reduce((sum, l) => sum + l.price, 0));
   const miles = num('travelMiles', { min: 0 });
-  const travel = miles * TRAVEL_RATE;
-  const discount = num('discountFlat', { min: 0 });
+  const travel = roundCents(miles * TRAVEL_RATE);
+  const discount = roundCents(num('discountFlat', { min: 0 }));
   const taxPct = num('taxPercent', { min: 0 });
-  const taxable = Math.max(subtotal + travel - discount, 0);
-  const tax = taxable * (taxPct / 100);
-  const total = taxable + tax;
+  const taxable = roundCents(Math.max(subtotal + travel - discount, 0));
+  const tax = roundCents(taxable * (taxPct / 100));
+  const total = roundCents(taxable + tax);
   const retainerPct = num('retainerPct', { min: 0, max: 100 });
-  const retainer = Math.round(total * retainerPct) / 100;
-  const balance = Math.round((total - retainer) * 100) / 100;
+  const retainer = roundCents(total * (retainerPct / 100));
+  const balance = roundCents(total - retainer);
   return { lines, subtotal, miles, travel, discount, taxPct, tax, total, retainerPct, retainer, balance };
 }
 
@@ -249,7 +250,7 @@ function renderCustomItems() {
     <div class="flex items-center justify-between gap-3 bg-brand-dark border border-brand-gray/30 rounded-xl pl-4 pr-2 py-1">
       <span class="text-slate-300 text-sm min-w-0 break-words">${escapeHtml(item.label)}</span>
       <div class="flex items-center gap-1 shrink-0">
-        <span class="text-brand-blue font-bold text-sm">${whole(item.price)}</span>
+        <span class="text-brand-blue font-bold text-sm">${money(item.price)}</span>
         <button type="button" data-action="removeCustom" data-index="${i}" class="text-slate-500 hover:text-red-400 p-2" aria-label="Remove ${escapeHtml(item.label)}">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
@@ -344,7 +345,7 @@ function addCustomItem() {
   const label = val('customLabel');
   const price = parseFloat($('customPrice').value);
   if (!label || !Number.isFinite(price) || price < 0) return;
-  state.customItems.push({ label, price });
+  state.customItems.push({ label, price: roundCents(price) });
   $('customLabel').value = '';
   $('customPrice').value = '';
   renderCustomItems();

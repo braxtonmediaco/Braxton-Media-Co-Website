@@ -22,42 +22,159 @@
     }
   };
 </script>
-<style type="text/tailwindcss">
-  @layer base {
-    body { @apply bg-brand-dark text-slate-300 font-sans antialiased min-h-screen overflow-x-hidden; }
-    input[type=number]::-webkit-inner-spin-button { opacity: 1; }
-    ::-webkit-scrollbar { width: 8px; }
-    ::-webkit-scrollbar-thumb { background: #4F4F51; border-radius: 4px; }
+<style>
+  body {
+    min-height: 100vh;
+    overflow-x: hidden;
+    background: #121212;
+    color: #cbd5e1;
+    font-family: Montserrat, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  @layer components {
-    /* Layout */
-    .card        { @apply bg-[#1e1e1e]/50 backdrop-blur-md border border-brand-gray/30 rounded-3xl p-4 sm:p-6 md:p-8; }
-    .card-title  { @apply text-lg sm:text-xl font-black text-white mb-5 sm:mb-6 flex items-center gap-2; }
-    .card-icon   { @apply w-5 h-5 text-brand-blue shrink-0; }
-    .sub-title   { @apply text-sm font-black text-white uppercase tracking-wide mb-3; }
-    .divider     { @apply mt-6 pt-6 border-t border-brand-gray/30; }
+  input[type=number]::-webkit-inner-spin-button { opacity: 1; }
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: #4F4F51; border-radius: 4px; }
 
-    /* Form fields (16px text stops iOS from zooming on focus) */
-    .field-label { @apply block text-xs font-bold text-slate-400 uppercase tracking-wide; }
-    .field       { @apply mt-1 w-full min-w-0 bg-brand-dark border border-brand-gray/40 rounded-xl px-4 py-3 text-base text-white focus:outline-none focus:border-brand-blue; }
-    .hint        { @apply text-slate-500 text-xs mt-1; }
+  .card {
+    padding: 1rem;
+    border: 1px solid rgba(79, 79, 81, 0.3);
+    border-radius: 1.5rem;
+    background: rgba(30, 30, 30, 0.5);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    color: #fff;
+    font-size: 1.125rem;
+    font-weight: 900;
+  }
+  .card-icon { width: 1.25rem; height: 1.25rem; flex-shrink: 0; color: #2A2EE5; }
+  .sub-title {
+    margin-bottom: 0.75rem;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+  }
+  .divider { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(79, 79, 81, 0.3); }
 
-    /* Buttons */
-    .btn         { @apply w-full font-black py-3 rounded-full transition-all duration-300 flex items-center justify-center gap-2 text-center; }
-    .btn-solid   { @apply btn bg-brand-blue text-white hover:bg-white hover:text-brand-blue; }
-    .btn-outline { @apply btn bg-transparent border-2 border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-white; }
-    .btn-ghost   { @apply flex items-center gap-2 text-slate-400 hover:text-white text-sm font-bold border border-brand-gray/40 rounded-full px-3 sm:px-4 py-2 hover:border-brand-blue/60 transition-colors; }
-    .group-label { @apply mt-6 mb-2 text-xs font-black text-slate-500 uppercase tracking-widest; }
+  .field-label {
+    display: block;
+    color: #94a3b8;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+  }
+  .field {
+    width: 100%;
+    min-width: 0;
+    margin-top: 0.25rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid rgba(79, 79, 81, 0.4);
+    border-radius: 0.75rem;
+    outline: none;
+    background: #121212;
+    color: #fff;
+    font-size: 1rem;
+  }
+  .field:focus { border-color: #2A2EE5; }
+  .hint { margin-top: 0.25rem; color: #64748b; font-size: 0.75rem; }
 
-    /* Selectable things */
-    .toggle-btn  { @apply flex-1 sm:flex-none px-6 py-3 rounded-full font-bold border border-brand-gray/40 text-white hover:border-brand-blue/60 transition-colors; }
-    .pkg-card    { @apply border border-brand-gray/40 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3 text-left cursor-pointer transition-all duration-200 sm:flex-col sm:items-start sm:justify-start; }
-    .addon-row   { @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border border-brand-gray/40 rounded-xl px-4 py-2 transition-colors; }
+  .btn, .btn-solid, .btn-outline {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-radius: 9999px;
+    font-weight: 900;
+    text-align: center;
+    transition: all 300ms;
+  }
+  .btn-solid { background: #2A2EE5; color: #fff; }
+  .btn-solid:hover { background: #fff; color: #2A2EE5; }
+  .btn-outline { border: 2px solid #2A2EE5; background: transparent; color: #2A2EE5; }
+  .btn-outline:hover { background: #2A2EE5; color: #fff; }
+  .btn-ghost {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid rgba(79, 79, 81, 0.4);
+    border-radius: 9999px;
+    color: #94a3b8;
+    font-size: 0.875rem;
+    font-weight: 700;
+    transition: color 300ms, border-color 300ms;
+  }
+  .btn-ghost:hover { border-color: rgba(42, 46, 229, 0.6); color: #fff; }
+  .group-label {
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: #64748b;
+    font-size: 0.75rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
 
-    .toggle-btn[aria-pressed=true] { border-color: #2A2EE5; background: rgba(42, 46, 229, 0.15); }
-    .pkg-card[aria-pressed=true]   { border-color: #2A2EE5; background: rgba(42, 46, 229, 0.12); box-shadow: 0 0 20px rgba(42, 46, 229, 0.25); }
-    .addon-row.selected            { border-color: #2A2EE5; background: rgba(42, 46, 229, 0.08); }
+  .toggle-btn {
+    flex: 1 1 0%;
+    padding: 0.75rem 1.5rem;
+    border: 1px solid rgba(79, 79, 81, 0.4);
+    border-radius: 9999px;
+    color: #fff;
+    font-weight: 700;
+    transition: border-color 300ms;
+  }
+  .toggle-btn:hover, .pkg-card:hover { border-color: rgba(42, 46, 229, 0.6); }
+  .pkg-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid rgba(79, 79, 81, 0.4);
+    border-radius: 1rem;
+    text-align: left;
+    cursor: pointer;
+    transition: all 200ms;
+  }
+  .addon-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 0.75rem;
+    row-gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid rgba(79, 79, 81, 0.4);
+    border-radius: 0.75rem;
+    transition: border-color 300ms, background-color 300ms;
+  }
+
+  .toggle-btn[aria-pressed=true] { border-color: #2A2EE5; background: rgba(42, 46, 229, 0.15); }
+  .pkg-card[aria-pressed=true] { border-color: #2A2EE5; background: rgba(42, 46, 229, 0.12); box-shadow: 0 0 20px rgba(42, 46, 229, 0.25); }
+  .addon-row.selected { border-color: #2A2EE5; background: rgba(42, 46, 229, 0.08); }
+
+  @media (min-width: 640px) {
+    .card { padding: 1.5rem; }
+    .card-title { margin-bottom: 1.5rem; font-size: 1.25rem; }
+    .btn-ghost { padding-right: 1rem; padding-left: 1rem; }
+    .toggle-btn { flex: none; }
+    .pkg-card { flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 1.25rem; }
+  }
+  @media (min-width: 768px) {
+    .card { padding: 2rem; }
   }
 </style>
 </head>
@@ -166,7 +283,7 @@
         <h3 class="sub-title">Custom Line Item</h3>
         <div class="grid gap-3 sm:grid-cols-[1fr_140px_auto]">
           <input id="customLabel" type="text" autocomplete="off" placeholder="Description" aria-label="Custom item description" class="field !mt-0">
-          <input id="customPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="$ amount" aria-label="Custom item amount" class="field !mt-0">
+          <input id="customPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="$ amount" aria-label="Custom item amount" class="field !mt-0">
           <button type="button" data-action="addCustom" class="bg-brand-blue hover:bg-white hover:text-brand-blue text-white font-black px-6 py-3 rounded-xl transition-colors">Add</button>
         </div>
         <div id="customItemsList" class="mt-3 space-y-2"></div>
@@ -178,12 +295,12 @@
       <div class="grid sm:grid-cols-3 gap-4">
         <div>
           <label for="travelMiles" class="field-label">Miles over 30 (round trip)</label>
-          <input id="travelMiles" type="number" inputmode="decimal" min="0" value="0" class="field">
+          <input id="travelMiles" type="number" inputmode="decimal" min="0" step="1" value="0" class="field">
           <p id="travelRateHint" class="hint"></p>
         </div>
         <div>
           <label for="discountFlat" class="field-label">Discount ($)</label>
-          <input id="discountFlat" type="number" inputmode="decimal" min="0" value="0" class="field">
+          <input id="discountFlat" type="number" inputmode="decimal" min="0" step="0.01" value="0" class="field">
         </div>
         <div>
           <label for="taxPercent" class="field-label">Sales Tax (%)</label>
