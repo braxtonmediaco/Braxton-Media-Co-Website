@@ -60,6 +60,29 @@
             box-shadow: 0 0 30px rgba(42, 46, 229, 0.2);
         }
 
+        /* Gameday card: each event is its own framed panel so events never run together */
+        .game-card {
+            position: relative;
+            background: linear-gradient(180deg, rgba(42, 46, 229, 0.10) 0%, rgba(30, 30, 30, 0.55) 45%);
+            border: 1px solid rgba(79, 79, 81, 0.35);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 1.5rem; right: 1.5rem;
+            height: 3px;
+            border-radius: 0 0 4px 4px;
+            background: #2A2EE5;
+            box-shadow: 0 0 14px rgba(42, 46, 229, 0.7);
+        }
+        .game-card:hover,
+        .game-card:focus-within {
+            border-color: rgba(42, 46, 229, 0.5);
+            box-shadow: 0 10px 40px rgba(42, 46, 229, 0.18);
+        }
+
         /* Masonry grid for photos */
         .masonry { column-count: 1; column-gap: 1rem; }
         @media (min-width: 768px)  { .masonry { column-count: 2; } }
@@ -72,6 +95,7 @@
 
         @media (prefers-reduced-motion: reduce) {
             .fade-in { animation: none; opacity: 1; }
+            .game-card { transition: none; }
             * { scroll-behavior: auto !important; }
         }
     </style>
@@ -247,16 +271,16 @@
         <!-- GAMEDAY GRAPHICS SECTION -->
         <section class="py-8 md:py-12" id="gameday-graphics">
             <div class="max-w-7xl mx-auto px-4">
-                <div class="mb-6">
+                <div class="mb-8">
                     <h2 class="text-3xl md:text-4xl font-black text-white flex items-center">
                         <i aria-hidden="true" data-lucide="image" class="w-8 h-8 mr-4 text-brand-blue"></i> Gameday Graphics
                     </h2>
-                    <p class="text-slate-400 mt-2">Gameday posts designed for each event. Click any graphic to view it in full screen.</p>
+                    <p class="text-slate-400 mt-2">Gameday posts designed for each event, grouped by meet. Click any graphic to view it in full screen.</p>
                 </div>
 
                 <!-- Campaigns are rendered from the CAMPAIGNS list in the script at the bottom of this file.
-                     To add one, add a new entry there. Two campaigns sit side by side on large screens. -->
-                <div id="campaign-grid" class="grid lg:grid-cols-2 gap-x-6 gap-y-8"></div>
+                     To add one, add a new entry there. Each event is its own framed card; two cards sit side by side on large screens. -->
+                <div id="campaign-grid" class="grid lg:grid-cols-2 gap-6 lg:gap-10"></div>
             </div>
         </section>
 
@@ -338,7 +362,7 @@
         //   title:  name shown above the graphics
         //   folder: path to the folder, ending in "/"
         //   images: one entry per graphic. file = filename (plain text, spaces are fine),
-        //           label = short description used in the alt text
+        //           label = short description used in the caption and alt text
         // Numbering and layout are automatic. Remember the comma between blocks.
         // ============================================================
         const GAMEDAY_FOLDER = 'pictures/Gameday-Posts/';
@@ -385,7 +409,7 @@
             },
             {
                 title: 'Columbus Dual',
-                folder: '6-ColombusDual/',
+                folder: '6-colombusDual/', // folder name keeps its original spelling so the path still resolves
                 images: [
                     { file: 'Boys.jpg',  label: 'Boys' },
                     { file: 'Girls.jpg', label: 'Girls' }
@@ -393,7 +417,7 @@
             },
             {
                 title: 'Duals Tournament',
-                folder: '7-DualsTourney/',
+                folder: '7-dualstourney/',
                 images: [
                     { file: 'Boys.jpg',  label: 'Boys' },
                     { file: 'Girls.jpg', label: 'Girls' }
@@ -401,7 +425,7 @@
             },
             {
                 title: 'Papillion Invitational',
-                folder: '8-Invitational/',
+                folder: '8-invitational/',
                 images: [
                     { file: '1 - Boys.jpg',  label: 'Boys' },
                     { file: '2 - Girls.jpg', label: 'Girls' }
@@ -409,7 +433,7 @@
             },
             {
                 title: 'State Duals',
-                folder: '9-StateDuals/',
+                folder: '9-stateduals/',
                 images: [
                     { file: 'Boys.jpg',  label: 'Boys' },
                     { file: 'Girls.png', label: 'Girls' }
@@ -417,7 +441,7 @@
             }
         ];
 
-        // Builds the campaign cards (runs before the lightbox collects its images)
+        // Builds one framed card per event (runs before the lightbox collects its images)
         (function renderCampaigns() {
             const grid = document.getElementById('campaign-grid');
             if (!grid) return;
@@ -427,22 +451,25 @@
                     const url = encodeURI(GAMEDAY_FOLDER + c.folder + img.file);
                     const alt = `${c.title} – ${img.label} gameday graphic`;
                     return `
-                        <button type="button" class="gallery-item glass rounded-2xl overflow-hidden group cursor-pointer relative block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue" data-full="${esc(url)}" aria-label="View full screen: ${esc(alt)}">
-                            <img src="${esc(url)}" class="w-full h-auto object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" alt="${esc(alt)}" loading="lazy" data-fallback>
-                            <span class="absolute inset-0 bg-brand-blue/40 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center" aria-hidden="true">
-                                <i aria-hidden="true" data-lucide="maximize" class="text-white w-10 h-10 drop-shadow-lg scale-75 group-hover:scale-100 transition-transform duration-300"></i>
-                            </span>
-                        </button>`;
+                        <figure class="min-w-0">
+                            <button type="button" class="gallery-item glass rounded-2xl overflow-hidden group cursor-pointer relative block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue" data-full="${esc(url)}" aria-label="View full screen: ${esc(alt)}">
+                                <img src="${esc(url)}" class="w-full h-auto object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" alt="${esc(alt)}" loading="lazy" data-fallback>
+                                <span class="absolute inset-0 bg-brand-blue/40 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center" aria-hidden="true">
+                                    <i aria-hidden="true" data-lucide="maximize" class="text-white w-10 h-10 drop-shadow-lg scale-75 group-hover:scale-100 transition-transform duration-300"></i>
+                                </span>
+                            </button>
+                            <figcaption class="mt-2 text-center text-xs font-bold uppercase tracking-widest text-slate-400">${esc(img.label)}</figcaption>
+                        </figure>`;
                 }).join('');
                 return `
-                <div class="min-w-0">
-                    <h3 class="text-xl md:text-2xl font-bold text-white mb-3 flex items-center">
+                <article class="game-card min-w-0 rounded-3xl p-5 md:p-6 pt-7" aria-labelledby="game-title-${i + 1}">
+                    <h3 id="game-title-${i + 1}" class="text-xl md:text-2xl font-bold text-white mb-4 flex items-center">
                         <span class="bg-brand-blue/20 text-brand-blue border border-brand-blue/30 text-sm font-black w-9 h-9 rounded-full inline-flex items-center justify-center mr-3 shrink-0">${i + 1}</span>
                         ${esc(c.title)}
                     </h3>
                     <div class="grid sm:grid-cols-2 gap-4">${shots}
                     </div>
-                </div>`;
+                </article>`;
             }).join('');
         })();
 
