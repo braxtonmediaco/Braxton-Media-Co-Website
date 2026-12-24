@@ -17,6 +17,7 @@
 
         var startX = 0;
         var startY = 0;
+        var activeTransition = null;
 
         lightbox.addEventListener('touchstart', function (event) {
             if (event.touches.length !== 1) return;
@@ -40,10 +41,12 @@
         }, { passive: true });
 
         function navigate(direction) {
+            var oldSource = image.src;
             var next = document.getElementById(direction > 0 ? 'lightbox-next' : 'lightbox-prev');
 
             if (next && !next.classList.contains('hidden')) {
                 next.click();
+                animateImageChange(oldSource, direction);
                 return;
             }
 
@@ -63,14 +66,92 @@
             } else {
                 image.src = sources[nextIndex];
             }
+
+            animateImageChange(oldSource, direction);
+        }
+
+        function animateImageChange(oldSource, direction) {
+            if (!image.animate || normalize(oldSource) === normalize(image.src)) return;
+
+            cancelActiveTransition();
+
+            var layer = document.createElement('div');
+            var oldImage = image.cloneNode(true);
+            var sign = direction > 0 ? -1 : 1;
+            var duration = 320;
+
+            layer.className = 'lightbox-swipe-layer';
+            oldImage.id = '';
+            oldImage.src = oldSource;
+            oldImage.alt = '';
+            oldImage.draggable = false;
+            oldImage.removeAttribute('srcset');
+            oldImage.setAttribute('aria-hidden', 'true');
+            oldImage.classList.remove('scale-95', 'scale-100');
+            oldImage.style.transition = 'none';
+            oldImage.style.transform = 'none';
+            layer.appendChild(oldImage);
+            lightbox.appendChild(layer);
+
+            var oldAnimation = layer.animate([
+                { transform: 'translateX(0)', opacity: 1 },
+                { transform: 'translateX(' + (sign * 100) + '%)', opacity: 0 }
+            ], {
+                duration: duration,
+                easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+                fill: 'none'
+            });
+
+            var newAnimation = image.animate([
+                { transform: 'translateX(' + (sign * -100) + '%) scale(1)', opacity: 0 },
+                { transform: 'translateX(0) scale(1)', opacity: 1 }
+            ], {
+                duration: duration,
+                easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+                fill: 'none'
+            });
+
+            activeTransition = { layer: layer, animations: [oldAnimation, newAnimation] };
+            var remaining = 2;
+
+            function finish() {
+                remaining -= 1;
+                if (remaining !== 0) return;
+                layer.remove();
+                if (activeTransition && activeTransition.layer === layer) {
+                    activeTransition = null;
+                }
+            }
+
+            oldAnimation.onfinish = finish;
+            oldAnimation.oncancel = finish;
+            newAnimation.onfinish = finish;
+            newAnimation.oncancel = finish;
+        }
+
+        function cancelActiveTransition() {
+            if (!activeTransition) return;
+            var transition = activeTransition;
+            activeTransition = null;
+            transition.animations.forEach(function (animation) {
+                animation.cancel();
+            });
+            transition.layer.remove();
         }
 
         function getGallerySources() {
             var sources = [];
 
             document.querySelectorAll('[onclick*="openLightbox"]').forEach(function (element) {
-                var match = element.getAttribute('onclick').match(/openLightbox\(['"]([^'"]+)['"]\)/);
-                if (match) sources.push(match[1]);
+                var handler = element.getAttribute('onclick');
+                var match = handler.match(/openLightbox\(['"]([^'"]+)['"]\)/);
+
+                if (match) {
+                    sources.push(match[1]);
+                } else {
+                    var thumbnail = element.querySelector('img');
+                    if (thumbnail && thumbnail.src) sources.push(thumbnail.src);
+                }
             });
 
             document.querySelectorAll('[data-full]').forEach(function (element) {
