@@ -75,24 +75,6 @@
         -webkit-user-drag: none;
     }
 
-    .lightbox-swipe-layer {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        pointer-events: none;
-        z-index: 1;
-    }
-
-    .lightbox-swipe-layer img {
-        max-height: calc(100dvh - 2rem);
-        max-width: 100%;
-        object-fit: contain;
-        user-select: none;
-        -webkit-user-drag: none;
-    }
-
     #lightbox button,
     #lightbox-close,
     #lightbox-prev,
@@ -100,4 +82,23 @@
         min-width: 44px;
         min-height: 44px;
     }
+}
+
+/* Swipe animation layer: used on any touch screen, including tablets */
+.lightbox-swipe-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.lightbox-swipe-layer img {
+    max-height: calc(100dvh - 2rem);
+    max-width: 100%;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-drag: none;
 }

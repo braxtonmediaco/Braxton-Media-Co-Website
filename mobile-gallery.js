@@ -138,6 +138,7 @@
 
         lightbox.addEventListener('pointerdown', function (event) {
             if (event.pointerType !== 'mouse' || zoomScale <= 1 || event.target !== image) return;
+            event.preventDefault();
             dragging = true;
             dragStartX = event.clientX;
             dragStartY = event.clientY;
@@ -335,6 +336,9 @@
                 return source;
             }
         }
+
+        // Start each new photo unzoomed, however it was changed
+        new MutationObserver(resetZoom).observe(image, { attributes: true, attributeFilter: ['src'] });
 
         var hiddenObserver = new MutationObserver(function () {
             if (lightbox.classList.contains('hidden')) resetZoom();
