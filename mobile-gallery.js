@@ -99,6 +99,8 @@
                 return;
             }
 
+            if (event.target.closest('button')) return;
+
             if (ignoreTouchEnd) {
                 ignoreTouchEnd = false;
                 return;
@@ -212,30 +214,91 @@
             var oldSource = image.src;
             var next = document.getElementById(direction > 0 ? 'lightbox-next' : 'lightbox-prev');
 
-            if (next && !next.classList.contains('hidden')) {
-                next.click();
-                animateImageChange(oldSource, direction);
-                return;
-            }
+            if (!next || next.classList.contains('hidden')) return;
+            next.click();
+            animateImageChange(oldSource, direction);
+        }
 
+        // Arrow buttons and arrow keys for pages whose viewer doesn't have its own
+        function addArrows() {
+            if (document.getElementById('lightbox-next') || getGallerySources().length < 2) return;
+
+            var close = lightbox.querySelector('button');
+            var buttons = [makeArrow('lightbox-prev', 'Previous image', 'left-3 md:left-8', 'M15 18l-6-6 6-6', -1),
+                makeArrow('lightbox-next', 'Next image', 'right-3 md:right-8', 'M9 18l6-6-6-6', 1)];
+            var controls = (close ? [close] : []).concat(buttons);
+            var opener = null;
+            var wasOpen = false;
+
+            lightbox.setAttribute('role', 'dialog');
+            lightbox.setAttribute('aria-modal', 'true');
+            lightbox.setAttribute('aria-label', 'Image viewer');
+
+            document.addEventListener('keydown', function (event) {
+                if (lightbox.classList.contains('hidden')) return;
+                if (event.key === 'ArrowLeft') {
+                    event.preventDefault();
+                    navigate(-1);
+                } else if (event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    navigate(1);
+                } else if (event.key === 'Tab') {
+                    event.preventDefault();
+                    var at = controls.indexOf(document.activeElement);
+                    var to = at === -1 ? 0 : (at + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+                    controls[to].focus();
+                }
+            });
+
+            // Move focus into the viewer when it opens and back to the photo when it closes
+            document.addEventListener('click', function (event) {
+                if (!lightbox.contains(event.target)) opener = event.target.closest('button');
+            }, true);
+            new MutationObserver(function () {
+                var open = !lightbox.classList.contains('hidden');
+                if (open === wasOpen) return;
+                wasOpen = open;
+                var target = open ? close : opener;
+                if (target) setTimeout(function () { target.focus(); }, 20);
+            }).observe(lightbox, { attributes: true, attributeFilter: ['class'] });
+        }
+
+        function makeArrow(id, label, side, path, direction) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.id = id;
+            button.className = 'absolute ' + side + ' top-1/2 -translate-y-1/2 z-50 flex items-center justify-center w-12 h-12 rounded-full bg-black/60 text-white hover:bg-brand-blue transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue';
+            button.setAttribute('aria-label', label);
+            button.innerHTML = '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg>';
+            button.addEventListener('click', function () { step(direction); });
+            lightbox.appendChild(button);
+            return button;
+        }
+
+        function step(direction) {
             var sources = getGallerySources();
-            if (sources.length < 2) return;
-
             var current = normalize(image.src);
             var index = sources.findIndex(function (source) {
                 return normalize(source) === current;
             });
-
-            if (index === -1) index = 0;
-            var nextIndex = (index + direction + sources.length) % sources.length;
+            var next = sources[(Math.max(index, 0) + direction + sources.length) % sources.length];
 
             if (typeof window.openLightbox === 'function') {
-                window.openLightbox(sources[nextIndex]);
+                window.openLightbox(next, altFor(next));
             } else {
-                image.src = sources[nextIndex];
+                image.src = next;
             }
+            image.alt = altFor(next);
+        }
 
-            animateImageChange(oldSource, direction);
+        function altFor(source) {
+            var thumbnails = document.querySelectorAll('[onclick*="openLightbox"] img, [data-full] img');
+            for (var i = 0; i < thumbnails.length; i++) {
+                var holder = thumbnails[i].closest('[onclick*="openLightbox"], [data-full]');
+                var full = holder.dataset.full || (holder.getAttribute('onclick').match(/openLightbox\(['"]([^'"]+)/) || [])[1];
+                if (full && normalize(full) === normalize(source)) return thumbnails[i].alt;
+            }
+            return '';
         }
 
         function animateImageChange(oldSource, direction) {
@@ -336,6 +399,15 @@
                 return source;
             }
         }
+
+        // Category pages: set the alt text when a photo is clicked
+        document.addEventListener('click', function (event) {
+            var button = event.target.closest('[onclick*="openLightbox"]');
+            if (button && button.querySelector('img')) image.alt = button.querySelector('img').alt;
+        });
+
+        // Page scripts such as openLightbox are defined by the time this runs
+        addArrows();
 
         // Start each new photo unzoomed, however it was changed
         new MutationObserver(resetZoom).observe(image, { attributes: true, attributeFilter: ['src'] });

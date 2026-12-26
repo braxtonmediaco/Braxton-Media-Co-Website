@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Holy Cross VBS 2026 | Braxton Media Co</title>
     <meta name="description" content="Videos, daily social media content, and photography from the 2026 Vacation Bible School at Holy Cross Lutheran Church in Kearney, NE, by Braxton Media Co.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Braxton Media Co">
+    <meta property="og:title" content="Holy Cross VBS 2026 | Braxton Media Co">
+    <meta property="og:description" content="Videos, daily social media content, and photography from the 2026 Vacation Bible School at Holy Cross Lutheran Church in Kearney, NE, by Braxton Media Co.">
+    <meta property="og:url" content="https://braxtonmediaco.com/media-campaigns/VBS-2026/Holy-Cross-VBS-2026.html">
+    <meta property="og:image" content="https://braxtonmediaco.com/images/og/vbs-2026.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Children gathered behind the Holy Cross Lutheran Church sign">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://braxtonmediaco.com/media-campaigns/VBS-2026/Holy-Cross-VBS-2026.html">
     <link rel="icon" type="image/svg+xml" href="../../logos/icon.svg">
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script src="https://unpkg.com/lucide@0.468.0"></script>
@@ -378,31 +389,31 @@
     </div>
 
     <script>
-        // Photo gallery: add or remove filenames here
+        // Photo gallery: add or remove photos here, each with a short description
         const galleryImages = [
-            'pictures/VBS1.jpg',
-            'pictures/VBS2.jpg',
-            'pictures/VBS3.jpg',
-            'pictures/VBS4.jpg',
-            'pictures/VBS5.jpg',
-            'pictures/VBS6.jpg',
-            'pictures/VBS7.jpg',
-            'pictures/VBS8.jpg',
-            'pictures/VBS9.jpg',
-            'pictures/VBS10.jpg',
-            'pictures/VBS11.jpg',
-            'pictures/VBS12.jpg',
-            'pictures/VBS13.jpg',
-            'pictures/VBS14.jpg'
+            { src: 'pictures/VBS1.jpg', alt: 'Volunteer spraying a hose as children play on the church lawn' },
+            { src: 'pictures/VBS2.jpg', alt: 'VBS volunteers in green shirts posing together on the decorated stage' },
+            { src: 'pictures/VBS3.jpg', alt: 'Children sitting on the jungle-themed stage beside a waterfall backdrop' },
+            { src: 'pictures/VBS4.jpg', alt: 'Young girl coming down a yellow tube slide' },
+            { src: 'pictures/VBS5.jpg', alt: 'Child painting a cross design with watercolors' },
+            { src: 'pictures/VBS6.jpg', alt: 'Wide view of the sanctuary filled for a VBS gathering' },
+            { src: 'pictures/VBS7.jpg', alt: 'Boy crawling under chairs with a cup during an outdoor obstacle game' },
+            { src: 'pictures/VBS8.jpg', alt: 'Two leaders acting out a lesson scene' },
+            { src: 'pictures/VBS9.jpg', alt: 'Skit on the jungle stage with a draped white sheet' },
+            { src: 'pictures/VBS10.jpg', alt: 'Children gathered behind the Holy Cross Lutheran Church sign' },
+            { src: 'pictures/VBS11.jpg', alt: 'Three people performing with a rope on the jungle stage' },
+            { src: 'pictures/VBS12.jpg', alt: 'Children singing with motions on stage in front of the waterfall backdrop' },
+            { src: 'pictures/VBS13.jpg', alt: 'Girl pouring water into a bucket during an outdoor relay game' },
+            { src: 'pictures/VBS14.jpg', alt: 'Three volunteers in green shirts at the snack table' }
         ];
 
         // Build the gallery in one pass
         const photoGallery = document.getElementById('photo-gallery');
         if (photoGallery) {
-            photoGallery.innerHTML = galleryImages.map((src, index) => `
+            photoGallery.innerHTML = galleryImages.map(({ src, alt }) => `
                 <div class="masonry-item">
-                    <button type="button" class="gallery-item glass rounded-2xl overflow-hidden group relative block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue" data-full="${src}" aria-label="View full screen: Gallery photo ${index + 1}">
-                        <img src="${src}" class="w-full h-auto object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" alt="Gallery photo ${index + 1}" loading="lazy" data-fallback="gallery">
+                    <button type="button" class="gallery-item glass rounded-2xl overflow-hidden group relative block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue" data-full="${src}" aria-label="View full screen: ${alt}">
+                        <img src="${src}" class="w-full h-auto object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" alt="${alt}" loading="lazy" data-fallback="gallery">
                         <span class="absolute inset-0 bg-brand-blue/40 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center" aria-hidden="true">
                             <i data-lucide="maximize" class="text-white w-10 h-10 drop-shadow-lg scale-75 group-hover:scale-100 transition-transform duration-300"></i>
                         </span>
@@ -507,10 +518,6 @@
             if (lightbox.classList.contains('hidden')) return;
             if (e.key === 'Escape') {
                 closeLightbox();
-            } else if (e.key === 'Tab') {
-                // The close button is the only control, so keep focus on it
-                e.preventDefault();
-                lightboxClose.focus();
             }
         });
 
